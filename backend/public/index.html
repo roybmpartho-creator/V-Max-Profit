@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V-MAX Profit</title>
+  <link rel="icon" type="image/jpeg" href="assets/vmax-logo.jpg" />
+  <style>
+    :root {
+      --bg-page: #F8FAFC;
+      --bg-veil: rgba(248, 250, 252, 0.84);
+      --bg-surface: rgba(255, 255, 255, 0.94);
+      --bg-hero: rgba(241, 245, 249, 0.92);
+      --bg-subtle: #F1F5F9;
+      --bg-input: #FFFFFF;
+      --border: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --primary: #111827;
+      --primary-text: #FFFFFF;
+      --accent: #2563EB;
+      --accent-soft: #EFF6FF;
+      --accent-text: #1D4ED8;
+      --success: #059669;
+      --success-soft: #ECFDF5;
+      --success-text: #047857;
+      --amber: #D97706;
+      --amber-soft: #FFFBEB;
+      --amber-text: #B45309;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --danger-text: #B91C1C;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    body.dark-mode {
+      --bg-page: #0B1120;
+      --bg-veil: rgba(11, 17, 32, 0.88);
+      --bg-surface: rgba(17, 24, 39, 0.92);
+      --bg-hero: rgba(23, 32, 50, 0.92);
+      --bg-subtle: #1E293B;
+      --bg-input: #0F172A;
+      --border: #334155;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --primary: #2563EB;
+      --primary-text: #FFFFFF;
+      --accent: #3B82F6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --accent-text: #93C5FD;
+      --success: #10B981;
+      --success-soft: rgba(16, 185, 129, 0.16);
+      --success-text: #6EE7B7;
+      --amber: #D97706;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --amber-text: #FCD34D;
+      --danger: #DC2626;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --danger-text: #FCA5A5;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      position: relative;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 56px;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Soft Mobile & Coins full-screen background */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: url('assets/vmax-hero-3d.jpg');
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      z-index: -2;
+      pointer-events: none;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: var(--bg-veil);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 20px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 9px; object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .brand-title { font-size: 21px; font-weight: 900; color: var(--text-main); letter-spacing: -0.4px; }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .theme-btn {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-join-pill {
+      background: var(--primary);
+      color: var(--primary-text);
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-sky-menu {
+      width: 40px; height: 40px; border-radius: 10px; border: none;
+      background: #38BDF8; color: #0F172A; font-size: 19px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .auth-shell { max-width: 960px; margin: 6px auto 24px; }
+
+    .hero-card {
+      background: var(--bg-hero);
+      border-radius: 26px;
+      padding: 34px 22px 18px;
+      text-align: center;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .hero-eyebrow {
+      font-size: 19px; font-weight: 800; color: var(--text-main); letter-spacing: -0.2px;
+    }
+    .hero-eyebrow span { font-weight: 400; color: var(--text-muted); }
+    .hero-h1 {
+      font-size: clamp(30px, 5.8vw, 50px);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -1px;
+      color: var(--text-main);
+      margin: 12px auto 10px;
+      max-width: 700px;
+    }
+    .hero-sub {
+      font-size: clamp(15px, 2.3vw, 19px);
+      color: var(--text-muted);
+      font-weight: 500;
+      margin: 0 auto 22px;
+    }
+    .hero-cta-row {
+      display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .btn-pill-dark {
+      background: #111827; color: #FFFFFF; border: none; border-radius: 999px;
+      padding: 14px 34px; min-height: 50px; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    body.dark-mode .btn-pill-dark {
+      background: #2563EB; color: #FFFFFF;
+    }
+    .btn-pill-light {
+      background: var(--bg-surface); color: var(--text-main); border: 1.5px solid var(--border);
+      border-radius: 999px; padding: 14px 34px; min-height: 50px; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .hero-art {
+      width: 100%; max-width: 480px; border-radius: 18px; display: block; margin: 0 auto;
+    }
+
+    .feature-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 16px;
+    }
+    @media (max-width: 640px) { .feature-grid { grid-template-columns: 1fr; } }
+
+    .feature-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 20px;
+      box-shadow: var(--shadow);
+    }
+    .feature-title { font-size: 20px; font-weight: 800; color: var(--text-main); margin: 0 0 6px; }
+    .feature-desc { font-size: 14px; color: var(--text-muted); margin: 0; line-height: 1.45; }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-top: 14px;
+      box-shadow: var(--shadow);
+    }
+    .stat-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .preview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    @media (max-width: 560px) { .preview-grid { grid-template-columns: repeat(2, 1fr); } }
+    .preview-tier {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 18px; border-radius: 10px; border: none;
+      font-weight: 700; font-size: 14px; cursor: pointer; text-decoration: none;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-lg { min-height: 48px; padding: 13px 18px; font-size: 15px; border-radius: 11px; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: var(--primary-text); }
+    .btn-accent { background: var(--accent); color: #FFFFFF; }
+    .btn-success { background: var(--success); color: #FFFFFF; }
+    .btn-amber { background: var(--amber); color: #FFFFFF; }
+    .btn-danger { background: var(--danger); color: #FFFFFF; }
+    .btn-outline { background: transparent; color: var(--text-main); border: 1.5px solid var(--border); }
+    .btn-ghost { background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border); }
+    .btn-block { width: 100%; margin-top: 12px; }
+
+    input, select {
+      width: 100%; padding: 11px 13px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg-input); color: var(--text-main);
+      margin-top: 6px; font-size: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    label { font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; margin-top: 12px; }
+
+    .nav-tabs {
+      display: flex; gap: 8px; overflow-x: auto; padding: 6px 0 4px;
+    }
+    .nav-tab {
+      padding: 9px 16px; border-radius: 999px; background: var(--bg-surface);
+      border: 1px solid var(--border); color: var(--text-muted); font-size: 13px;
+      font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .nav-tab.active {
+      background: var(--primary); color: var(--primary-text); border-color: var(--primary);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .muted { color: var(--text-muted); font-size: 13px; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent-text);
+    }
+    .badge-amber { background: var(--amber-soft); color: var(--amber-text); }
+    .badge-green { background: var(--success-soft); color: var(--success-text); }
+    .badge-red { background: var(--danger-soft); color: var(--danger-text); }
+
+    .toast {
+      margin-top: 10px; padding: 12px 16px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      background: var(--success-soft); border: 1px solid var(--success); color: var(--success-text); display: none;
+    }
+    .toast.err {
+      background: var(--danger-soft); border-color: var(--danger); color: var(--danger-text);
+    }
+    .inline-alert {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      background: var(--danger-soft); border: 1px solid var(--danger); color: var(--danger-text); display: none;
+    }
+    .inline-alert.ok {
+      background: var(--success-soft); border-color: var(--success); color: var(--success-text);
+    }
+    .hidden { display: none !important; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px); z-index: 60;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+      overflow-y: auto;
+    }
+    .auth-modal-card {
+      width: 100%; max-width: 450px; background: var(--bg-surface); color: var(--text-main);
+      border: 1px solid var(--border); border-radius: 18px;
+      padding: 22px; box-shadow: 0 20px 44px rgba(0, 0, 0, 0.25); position: relative;
+      max-height: 92vh; overflow-y: auto;
+    }
+
+    .wheel-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 14px; }
+    @media (max-width: 520px) { .wheel-grid { grid-template-columns: repeat(2, 1fr); } }
+    .slot {
+      background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 6px; text-align: center; font-weight: 800; font-size: 15px; color: var(--amber-text);
+      transition: all 0.1s ease;
+    }
+    .slot.lit {
+      border-color: var(--accent); background: var(--accent);
+      color: #FFFFFF; transform: scale(1.03);
+    }
+
+    .level-card {
+      background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .lb-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-radius: 10px; background: var(--bg-subtle);
+      border: 1px solid var(--border); margin-top: 8px;
+    }
+
+    /* Quick Check Ascending Captcha */
+    .qc-card {
+      margin-top: 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      background: var(--bg-input);
+      overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .qc-card.verified {
+      border-color: #10B981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+    }
+    .qc-card.error {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+    }
+    .qc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+    .qc-head-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .qc-refresh-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .qc-refresh-btn:hover { color: var(--text-main); border-color: var(--accent); }
+    .qc-body { padding: 12px 14px 14px; }
+    .qc-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .qc-status-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .qc-status-text.verified { color: #059669; }
+    .qc-status-text.error { color: var(--danger-text); }
+    .qc-bars { display: flex; align-items: center; gap: 5px; }
+    .qc-bar {
+      width: 20px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+      transition: background-color 0.2s ease;
+    }
+    .qc-bar.active { background: #10B981; }
+    .qc-canvas {
+      position: relative;
+      height: 126px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      user-select: none;
+    }
+    .qc-waves {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .qc-bubble, .qc-decoy {
+      position: absolute;
+      min-width: 52px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1;
+      transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .qc-bubble {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1.5px solid #94A3B8;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+      cursor: pointer;
+      z-index: 2;
+    }
+    .qc-bubble:hover { transform: scale(1.06); border-color: #0B63E5; }
+    .qc-bubble::after, .qc-decoy::after {
+      content: "";
+      position: absolute;
+      bottom: -6px;
+      left: 11px;
+      width: 10px;
+      height: 7px;
+      background: inherit;
+      clip-path: polygon(0 0, 100% 0, 20% 100%);
+    }
+    .qc-bubble.selected {
+      background: #10B981;
+      color: #FFFFFF;
+      border-color: #059669;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+    }
+    .qc-bubble.wrong {
+      background: #DC2626;
+      color: #FFFFFF;
+      border-color: #B91C1C;
+    }
+    .qc-decoy {
+      background: #DCE2EA;
+      color: transparent;
+      border: none;
+      pointer-events: none;
+      z-index: 1;
+    }
+    body.dark-mode .qc-decoy { background: #334155; }
+
+    .btn-create-account {
+      width: 100%;
+      margin-top: 14px;
+      min-height: 52px;
+      border-radius: 999px;
+      border: none;
+      background: #0B63E5;
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(11, 99, 229, 0.24);
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-create-account:hover { background: #0954C7; }
+    .btn-create-account:active { transform: scale(0.99); }
+    .btn-create-account:disabled { opacity: 0.65; cursor: not-allowed; }
+    .auth-signin-switch {
+      text-align: center;
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .auth-signin-switch a {
+      color: #0B63E5;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    body.dark-mode .auth-signin-switch a { color: #60A5FA; }
+    .auth-legal-footer {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    /* Admin Dashboard Enhancements */
+    .admin-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 640px) { .admin-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .admin-subtabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-top: 14px;
+      padding-bottom: 4px;
+    }
+    .admin-detail-drawer {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .admin-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    @media (max-width: 560px) { .admin-mini-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand-wrap">
+      <img src="assets/vmax-logo.jpg" alt="V-MAX Logo" class="brand-logo" />
+      <div class="brand-title">V-MAX</div>
+    </div>
+    <div class="topbar-right">
+      <button id="themeToggleBtn" class="theme-btn" onclick="toggleTheme()">Dark Mode</button>
+      <div id="pubHeaderActions" style="display:flex; align-items:center; gap:8px;">
+        <button class="btn-join-pill" onclick="focusAuth('register')">Join V-MAX</button>
+        <button class="btn-sky-menu" aria-label="Open Login or Register" onclick="focusAuth('login')">&#9776;</button>
+      </div>
+      <div id="userChip" class="badge hidden">LIVE</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="toast" class="toast"></div>
+
+    <!-- LANDING SCREEN -->
+    <div id="authPanel" class="auth-shell">
+      <div class="hero-card">
+        <div class="hero-eyebrow">V-MAX <span>Profit</span></div>
+        <h1 class="hero-h1">Earn $3 to $1,000 Daily Income Opportunity</h1>
+        <p class="hero-sub">Start earning with as little as $15.*</p>
+
+        <div class="hero-cta-row">
+          <button class="btn-pill-dark" onclick="focusAuth('register')">Register</button>
+          <button class="btn-pill-light" onclick="focusAuth('login')">Login</button>
+        </div>
+
+        <img src="assets/vmax-hero-3d.jpg" alt="V-MAX Smartphone and Coins" class="hero-art" />
+      </div>
+
+      <!-- FEATURE BOXES BELOW HERO -->
+      <div class="feature-grid">
+        <div class="feature-box">
+          <div class="badge" style="margin-bottom:10px;">ALWAYS ONLINE</div>
+          <h3 class="feature-title">24 Hour Support</h3>
+          <p class="feature-desc">Get dedicated 24-hour live customer care whenever you need guidance or account assistance.</p>
+        </div>
+        <div class="feature-box">
+          <div class="badge badge-green" style="margin-bottom:10px;">BEP20 AUTOMATED</div>
+          <h3 class="feature-title">Instant Deposit &amp; Withdraw</h3>
+          <p class="feature-desc">Fast on-chain BSC BEP20 USDT verification and quick payouts directly to your wallet.</p>
+        </div>
+      </div>
+
+      <!-- SHORT SHARE LEVELS & DAILY INCOME PREVIEW -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h3 style="margin:0; font-size:18px;">Share Levels &amp; Daily Income</h3>
+            <div class="muted" style="font-size:12px; margin-top:2px;">Start from $15 • Daily profit claim up to $50,000 Share Level</div>
+          </div>
+          <button class="btn btn-primary" onclick="focusAuth('register')">Register Now</button>
+        </div>
+        <div id="publicLevelsGrid" class="preview-grid"></div>
+      </div>
+    </div>
+
+    <!-- AUTH MODAL (REGISTER + GMAIL OTP / LOGIN) -->
+    <div id="authModalBackdrop" class="modal-backdrop hidden" onclick="if (event.target === this) closeAuthModal()">
+      <div id="authCard" class="auth-modal-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <img src="assets/vmax-logo.jpg" alt="V-MAX" style="width:34px;height:34px;border-radius:9px;" />
+            <strong style="font-size:18px;">V-MAX Account</strong>
+          </div>
+          <button onclick="closeAuthModal()" style="background:var(--bg-subtle); color:var(--text-main); border:1px solid var(--border); border-radius:8px; width:34px; height:34px; font-size:18px; cursor:pointer;">&times;</button>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+          <button id="tabLoginBtn" class="btn btn-primary btn-lg" style="flex:1" onclick="showAuthMode('login')">Login</button>
+          <button id="tabRegBtn" class="btn btn-ghost btn-lg" style="flex:1" onclick="showAuthMode('register')">Register</button>
+        </div>
+
+        <div id="authAlert" class="inline-alert"></div>
+
+        <div id="loginBox">
+          <label>Gmail Address</label>
+          <input id="loginEmail" type="email" placeholder="you@gmail.com" />
+          <label>Password</label>
+          <input id="loginPass" type="password" placeholder="Enter your password" />
+          <button id="loginSubmitBtn" class="btn btn-primary btn-lg btn-block" onclick="doLogin()">Login to Account</button>
+          <div style="text-align:center; margin-top:12px;">
+            <a href="javascript:void(0)" onclick="showToast('Forgot Password? Contact 24/7 Customer Care: support@vmaxprofit.com')" style="color:var(--accent-text); font-size:12px; font-weight:600; text-decoration:none;">
+              Forgot Password? Contact 24/7 Customer Care
+            </a>
+          </div>
+        </div>
+
+        <div id="registerBox" class="hidden">
+          <label>Full Name *</label>
+          <input id="regName" type="text" placeholder="Your full name" />
+          <label>Email Address (Gmail) *</label>
+          <input id="regEmail" type="email" placeholder="yourname@gmail.com" />
+          <label>Password (min 6 characters) *</label>
+          <input id="regPass" type="password" placeholder="Create password" />
+          <label>Confirm Password *</label>
+          <input id="regConfirmPass" type="password" placeholder="Re-enter password" />
+          <label>Country</label>
+          <select id="regCountry">
+            <option>United States</option>
+            <option>Canada</option>
+            <option>Bangladesh</option>
+            <option>United Kingdom</option>
+            <option>Germany</option>
+            <option>Singapore</option>
+            <option>United Arab Emirates</option>
+          </select>
+          <label>Referral Code (Optional)</label>
+          <input id="regRef" type="text" placeholder="VMAX-XXXXXX" />
+
+          <!-- QUICK CHECK CAPTCHA -->
+          <div id="quickCheckCard" class="qc-card">
+            <div class="qc-head">
+              <div class="qc-head-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  <path d="m9 12 2 2 4-4"></path>
+                </svg>
+                <span>Quick check</span>
+              </div>
+              <button type="button" class="qc-refresh-btn" title="Refresh challenge" aria-label="Refresh Quick check" onclick="loadCaptcha(true)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                  <polyline points="21 3 21 9 15 9"></polyline>
+                </svg>
+              </button>
+            </div>
+            <div class="qc-body">
+              <div class="qc-status-row">
+                <span id="qcStatusText" class="qc-status-text">Tap smallest to largest</span>
+                <div class="qc-bars">
+                  <span id="qcBar1" class="qc-bar"></span>
+                  <span id="qcBar2" class="qc-bar"></span>
+                  <span id="qcBar3" class="qc-bar"></span>
+                </div>
+              </div>
+              <div id="qcCanvas" class="qc-canvas">
+                <svg class="qc-waves" viewBox="0 0 360 126" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M-10,32 Q95,90 190,46 T370,76" fill="none" stroke="rgba(148,163,184,0.35)" stroke-width="1.3"></path>
+                  <path d="M-10,82 Q80,18 185,72 T370,38" fill="none" stroke="rgba(148,163,184,0.32)" stroke-width="1.2"></path>
+                  <path d="M10,115 Q140,42 250,96 T370,60" fill="none" stroke="rgba(148,163,184,0.24)" stroke-width="1"></path>
+                </svg>
+                <div id="qcBubblesLayer"></div>
+              </div>
+            </div>
+          </div>
+
+          <button id="regSubmitBtn" class="btn-create-account" onclick="doRegister()">Create account</button>
+
+          <div class="auth-signin-switch">
+            Already have an account? <a href="javascript:void(0)" onclick="showAuthMode('login')">Sign in</a>
+          </div>
+          <div class="auth-legal-footer">
+            &copy; 2026 V-MAX Profit &bull; vmaxprofit.com<br />
+            All rights reserved.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGGED-IN APP -->
+    <div id="appPanel" class="hidden">
+      <div class="nav-tabs">
+        <button class="nav-tab active" onclick="openTab('homeTab', this)">Home</button>
+        <button class="nav-tab" onclick="openTab('sharesTab', this)">Shares</button>
+        <button class="nav-tab" onclick="openTab('claimTab', this)">Claim</button>
+        <button class="nav-tab" onclick="openTab('depositTab', this)">Deposit</button>
+        <button class="nav-tab" onclick="openTab('withdrawTab', this)">Withdraw</button>
+        <button class="nav-tab" onclick="openTab('spinTab', this)">Lucky Spin</button>
+        <button class="nav-tab" onclick="openTab('refTab', this)">Referral</button>
+        <button id="adminTabBtn" class="nav-tab hidden" onclick="openTab('adminTab', this)">Admin</button>
+      </div>
+
+      <!-- HOME TAB -->
+      <div id="homeTab">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <div class="muted">Member UID: <strong id="uidLabel" style="color:var(--text-main);">--</strong></div>
+              <div style="font-size:32px; font-weight:900; color:var(--text-main); margin-top:4px;">
+                $<span id="availBal">0.00</span> <span style="font-size:14px; color:var(--text-muted); font-weight:600;">USDT</span>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div class="muted">Holding Balance</div>
+              <div style="font-size:20px; font-weight:800; color:var(--success-text);">$<span id="holdBal">0.00</span></div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:14px;">
+            <button class="btn btn-primary" onclick="jumpToTab('depositTab')">Deposit BEP20</button>
+            <button class="btn btn-outline" onclick="jumpToTab('withdrawTab')">Withdraw USDT</button>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <button class="btn btn-ghost" onclick="jumpToTab('spinTab')">Lucky Spin (<span id="homeSpinsCount">0</span>)</button>
+            <button class="btn btn-ghost" onclick="logout()">Sign Out</button>
+          </div>
+
+          <div class="muted" style="margin-top:14px; font-size:12px;">
+            Payout Processing Schedule: USA Time 9:00 AM - 6:00 PM
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0; font-size:16px;">Global Top Countries (24h Rotation)</h3>
+            <span class="badge badge-green">ACTIVE</span>
+          </div>
+          <div id="leaderboardList" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <!-- SHARES TAB -->
+      <div id="sharesTab" class="card hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="margin:0;">V-Max Share Levels (12 Tiers)</h3>
+          <span class="badge">180 Days</span>
+        </div>
+        <div id="shareLevelsGrid" class="grid-3" style="margin-top:14px;"></div>
+      </div>
+
+      <!-- CLAIM TAB -->
+      <div id="claimTab" class="card hidden">
+        <h3 style="margin-top:0;">Active Shares &amp; Daily Profit Claim</h3>
+        <div id="holdingsList"></div>
+      </div>
+
+      <!-- DEPOSIT TAB -->
+      <div id="depositTab" class="card hidden">
+        <h3 style="margin-top:0;">BEP20 USDT Auto Deposit</h3>
+        <label>1. Select Deposit Amount</label>
+        <select id="depSelect" onchange="revealDepositAddress()">
+          <option value="">-- Choose Amount --</option>
+          <option value="15">$15 USDT (Level 1)</option>
+          <option value="30">$30 USDT (Level 2)</option>
+          <option value="60">$60 USDT (Level 3)</option>
+          <option value="120">$120 USDT (+3 Lucky Spins)</option>
+          <option value="240">$240 USDT (+3 Lucky Spins)</option>
+          <option value="480">$480 USDT (+3 Lucky Spins)</option>
+          <option value="960">$960 USDT (+3 Lucky Spins)</option>
+          <option value="1920">$1,920 USDT (+6 Lucky Spins)</option>
+          <option value="3840">$3,840 USDT (+6 Lucky Spins)</option>
+          <option value="7680">$7,680 USDT (+6 Lucky Spins)</option>
+          <option value="10000">$10,000 USDT (+6 Lucky Spins)</option>
+          <option value="50000">$50,000 USDT (+6 Lucky Spins)</option>
+        </select>
+
+        <div id="depPaymentBox" class="hidden" style="margin-top:16px;">
+          <div style="text-align:center;">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=0xe59dca55642127ebac2fb92c1f0cffdfdccdd840" alt="Binance BEP20 QR" style="border-radius:14px; background:#FFF; padding:8px; border:1px solid var(--border);" />
+          </div>
+          <label>BNB Smart Chain (BEP20) Deposit Address</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input id="depWalletCopy" type="text" readonly value="0xe59dca55642127ebac2fb92c1f0cffdfdccdd840" style="margin-top:0;" />
+            <button class="btn btn-primary" onclick="copyText('0xe59dca55642127ebac2fb92c1f0cffdfdccdd840')">Copy</button>
+          </div>
+          <label>2. Enter Blockchain TxID (Transaction Hash)</label>
+          <input id="depTxInput" type="text" placeholder="0x..." />
+          <div id="depAlert" class="inline-alert"></div>
+          <button id="depVerifyBtn" class="btn btn-success btn-block" onclick="submitDeposit()">Verify TxID &amp; Credit Instantly</button>
+        </div>
+        <h4 style="margin-top:20px;">Recent Verified Deposits</h4>
+        <div id="myDepositList"></div>
+      </div>
+
+      <!-- WITHDRAW TAB -->
+      <div id="withdrawTab" class="card hidden">
+        <h3 style="margin-top:0;">Withdraw USDT (BSC BEP20)</h3>
+        <label>Your Personal BEP20 Wallet Address</label>
+        <input id="wdWallet" type="text" placeholder="Enter your 0x... BEP20 address" autocomplete="off" />
+        <label>Amount (Min $10 USDT)</label>
+        <input id="wdAmount" type="number" min="10" placeholder="50" oninput="updateWithdrawPreview()" />
+        <label>Payout Speed &amp; Fee</label>
+        <select id="wdMethod" onchange="updateWithdrawPreview()">
+          <option value="STANDARD">Standard Fast Payout (10% Fee)</option>
+          <option value="MANUAL_FREE">Manual Payout (0% Free, 1-2 Days)</option>
+        </select>
+        <div id="wdPreview" class="muted" style="margin-top:10px;"></div>
+        <button class="btn btn-primary btn-block" onclick="submitWithdraw()">Submit Withdrawal Request</button>
+        <h4 style="margin-top:20px;">Recent Withdrawals</h4>
+        <div id="myWithdrawList"></div>
+      </div>
+
+      <!-- LUCKY SPIN TAB -->
+      <div id="spinTab" class="card hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="margin:0;">Lucky Spin Lottery Rewards</h3>
+          <span class="badge badge-amber">Spins Left: <strong id="spinsLeft">0</strong></span>
+        </div>
+        <div class="muted" style="margin-top:6px;">
+          Deposit $100+ USDT to unlock 3 Spins, or $1,000+ USDT to unlock 6 VIP Spins.
+        </div>
+        <div class="wheel-grid" id="wheelGrid">
+          <div class="slot">$999999</div>
+          <div class="slot">$99999</div>
+          <div class="slot">$9999</div>
+          <div class="slot">$999</div>
+          <div class="slot">$99</div>
+          <div class="slot">$9</div>
+          <div class="slot">$1</div>
+          <div class="slot">$0.90</div>
+          <div class="slot">$0.50</div>
+          <div class="slot">$0.09</div>
+        </div>
+        <button id="spinBtn" class="btn btn-primary btn-block" onclick="playSpin()">SPIN LOTTERY NOW</button>
+      </div>
+
+      <!-- REFERRAL TAB -->
+      <div id="refTab" class="card hidden">
+        <h3 style="margin-top:0;">5% Referral Commission</h3>
+        <div class="muted">Earn 5% instant commission whenever your invited member completes a verified deposit.</div>
+        <label>Your Referral Link</label>
+        <div style="display:flex; gap:8px;">
+          <input id="myRefLink" type="text" readonly style="margin-top:0;" />
+          <button class="btn btn-primary" onclick="copyText(document.getElementById('myRefLink').value)">Copy</button>
+        </div>
+        <label>Your Referral Code</label>
+        <input id="myRefCode" type="text" readonly />
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="stat-box"><div class="muted">Qualified / Total Referrals</div><div id="refTotal" style="font-weight:800; font-size:18px;">0 / 0</div></div>
+          <div class="stat-box"><div class="muted">Earned Commission</div><div id="refEarned" style="font-weight:800; font-size:18px; color:var(--success-text);">$0.00</div></div>
+        </div>
+        <h4 style="margin-top:18px;">Referral History</h4>
+        <div id="refHistoryList"></div>
+      </div>
+
+      <!-- ADMIN TAB -->
+      <div id="adminTab" class="card hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h3 style="margin:0;">Administrator Control Center</h3>
+            <div class="muted" style="font-size:12px;">Full visibility of users, deposits, active share tasks, withdrawals, and activity</div>
+          </div>
+          <button class="btn btn-outline" onclick="loadAdminOverview()">Refresh Data</button>
+        </div>
+
+        <div id="adminSummaryGrid" class="admin-kpi-grid"></div>
+
+        <div class="admin-subtabs">
+          <button class="nav-tab admin-subtab active" onclick="openAdminSubTab('adminUsersSec', this)">Users &amp; Details</button>
+          <button class="nav-tab admin-subtab" onclick="openAdminSubTab('adminTasksSec', this)">Active Tasks</button>
+          <button class="nav-tab admin-subtab" onclick="openAdminSubTab('adminWdSec', this)">Withdrawals</button>
+          <button class="nav-tab admin-subtab" onclick="openAdminSubTab('adminDepSec', this)">Deposits</button>
+          <button class="nav-tab admin-subtab" onclick="openAdminSubTab('adminTxSec', this)">All Activity</button>
+          <button class="nav-tab admin-subtab" onclick="openAdminSubTab('adminLevelsSec', this)">Share Levels</button>
+        </div>
+
+        <div id="adminUsersSec" style="margin-top:12px;">
+          <label style="margin-top:4px;">Search Users by UID, Name, Email, or Referral Code</label>
+          <input id="adminSearch" type="text" placeholder="USR-123456 or email" oninput="renderAdminUsers()" />
+          <div id="adminUsersList" style="margin-top:10px;"></div>
+        </div>
+
+        <div id="adminTasksSec" class="hidden" style="margin-top:12px;">
+          <h4 style="margin:4px 0 8px;">All User Share Tasks &amp; Holdings</h4>
+          <div id="adminHoldingsList"></div>
+        </div>
+
+        <div id="adminWdSec" class="hidden" style="margin-top:12px;">
+          <h4 style="margin:4px 0 8px;">Withdrawal Requests</h4>
+          <div id="adminWdList"></div>
+        </div>
+
+        <div id="adminDepSec" class="hidden" style="margin-top:12px;">
+          <h4 style="margin:4px 0 8px;">BEP20 Verified Deposits</h4>
+          <div id="adminDepList"></div>
+        </div>
+
+        <div id="adminTxSec" class="hidden" style="margin-top:12px;">
+          <h4 style="margin:4px 0 8px;">Recent Platform Activity (Deposits, Claims, Buys, Referrals, Withdrawals)</h4>
+          <div id="adminTxList"></div>
+        </div>
+
+        <div id="adminLevelsSec" class="hidden" style="margin-top:12px;">
+          <h4 style="margin:4px 0 8px;">Edit 12 Share Levels</h4>
+          <div id="adminLevelsList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem('vmax_token') || '';
+    let currentUser = null;
+    let mePayload = null;
+    let adminCache = { summary: {}, users: [], holdings: [], deposits: [], withdrawals: [], transactions: [], shareLevels: [] };
+    let expandedAdminUserId = null;
+
+    // Quick Check Captcha State
+    let captchaState = {
+      token: '',
+      bubbles: [],
+      decoys: [],
+      expected: [],
+      selected: [],
+      verified: false
+    };
+
+    function escapeHtml(val) {
+      return String(val ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    // Theme Switcher (Light / Dark Mode)
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.body.classList.toggle('dark-mode', isDark);
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) btn.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    }
+    function toggleTheme() {
+      const next = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+      localStorage.setItem('vmax_theme', next);
+      applyTheme(next);
+    }
+    applyTheme(localStorage.getItem('vmax_theme') || 'light');
+
+    // Auto-fill referral code if ?ref=... is present in URL
+    const urlRef = new URLSearchParams(window.location.search).get('ref');
+    if (urlRef) {
+      document.getElementById('regRef').value = urlRef.trim().toUpperCase();
+      setTimeout(() => focusAuth('register'), 150);
+    }
+
+    function showToast(msg, isErr) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = isErr ? 'toast err' : 'toast';
+      el.style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => { el.style.display = 'none'; }, 6000);
+    }
+
+    function showAuthAlert(msg, isOk) {
+      const box = document.getElementById('authAlert');
+      if (!box) return;
+      if (!msg) {
+        box.style.display = 'none';
+        box.textContent = '';
+        return;
+      }
+      box.textContent = msg;
+      box.className = isOk ? 'inline-alert ok' : 'inline-alert';
+      box.style.display = 'block';
+    }
+
+    function copyText(text) {
+      navigator.clipboard?.writeText(text);
+      showToast('Copied: ' + text);
+    }
+
+    function showAuthMode(mode) {
+      showAuthAlert('');
+      document.getElementById('loginBox').classList.toggle('hidden', mode !== 'login');
+      document.getElementById('registerBox').classList.toggle('hidden', mode !== 'register');
+      document.getElementById('tabLoginBtn').className = mode === 'login' ? 'btn btn-primary btn-lg' : 'btn btn-ghost btn-lg';
+      document.getElementById('tabRegBtn').className = mode === 'register' ? 'btn btn-primary btn-lg' : 'btn btn-ghost btn-lg';
+      if (mode === 'register' && (!captchaState.token || !captchaState.bubbles.length)) {
+        loadCaptcha(true);
+      }
+    }
+
+    function focusAuth(mode) {
+      showAuthMode(mode);
+      document.getElementById('authModalBackdrop').classList.remove('hidden');
+      setTimeout(() => {
+        const targetInput = document.getElementById(mode === 'register' ? 'regName' : 'loginEmail');
+        if (targetInput) targetInput.focus();
+      }, 120);
+    }
+
+    function closeAuthModal() {
+      showAuthAlert('');
+      document.getElementById('authModalBackdrop').classList.add('hidden');
+    }
+
+    const FALLBACK_LEVELS = [
+      { level: 1, investmentPrice: 15, dailyProfit: 3.0, holdingDays: 180 },
+      { level: 2, investmentPrice: 30, dailyProfit: 6.0, holdingDays: 180 },
+      { level: 3, investmentPrice: 60, dailyProfit: 12.0, holdingDays: 180 },
+      { level: 4, investmentPrice: 120, dailyProfit: 24.0, holdingDays: 180 },
+      { level: 5, investmentPrice: 240, dailyProfit: 48.0, holdingDays: 180 },
+      { level: 6, investmentPrice: 480, dailyProfit: 96.0, holdingDays: 180 },
+      { level: 7, investmentPrice: 960, dailyProfit: 192.0, holdingDays: 180 },
+      { level: 8, investmentPrice: 1920, dailyProfit: 384.0, holdingDays: 180 },
+      { level: 9, investmentPrice: 3840, dailyProfit: 768.0, holdingDays: 180 },
+      { level: 10, investmentPrice: 7680, dailyProfit: 1536.0, holdingDays: 180 },
+      { level: 11, investmentPrice: 10000, dailyProfit: 2000.0, holdingDays: 180 },
+      { level: 12, investmentPrice: 50000, dailyProfit: 10000.0, holdingDays: 180 }
+    ];
+
+    function renderPublicLevels(levels) {
+      const list = Array.isArray(levels) && levels.length ? levels : FALLBACK_LEVELS;
+      const el = document.getElementById('publicLevelsGrid');
+      if (!el) return;
+      el.innerHTML = list.map(l => `
+        <div class="preview-tier">
+          <div style="font-size:12px; font-weight:700; color:var(--text-muted);">Level ${l.level}</div>
+          <div style="font-size:18px; font-weight:900; color:var(--text-main); margin-top:2px;">$${Number(l.investmentPrice).toLocaleString()}</div>
+          <div style="font-size:12px; font-weight:700; color:var(--success-text); margin-top:4px;">+$${Number(l.dailyProfit).toLocaleString()} / day</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${l.holdingDays || 180} Days</div>
+        </div>
+      `).join('');
+    }
+
+    async function loadPublicOverview() {
+      renderPublicLevels(FALLBACK_LEVELS);
+      try {
+        const data = await api('/api/public/overview');
+        if (data && Array.isArray(data.shareLevels)) {
+          renderPublicLevels(data.shareLevels);
+        }
+      } catch (_) {}
+    }
+
+    function openTab(tabId, btn) {
+      ['homeTab','sharesTab','claimTab','depositTab','withdrawTab','spinTab','refTab','adminTab'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(tabId).classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (tabId === 'adminTab') loadAdminOverview();
+    }
+
+    function jumpToTab(tabId) {
+      const mapping = {
+        homeTab: 0, sharesTab: 1, claimTab: 2, depositTab: 3,
+        withdrawTab: 4, spinTab: 5, refTab: 6, adminTab: 7
+      };
+      const tabs = document.querySelectorAll('.nav-tab');
+      openTab(tabId, tabs[mapping[tabId]]);
+    }
+
+    function revealDepositAddress() {
+      const val = document.getElementById('depSelect').value;
+      document.getElementById('depPaymentBox').classList.toggle('hidden', !val);
+    }
+
+    function updateWithdrawPreview() {
+      const amt = Number(document.getElementById('wdAmount').value || 0);
+      const method = document.getElementById('wdMethod').value;
+      if (amt <= 0) {
+        document.getElementById('wdPreview').textContent = '';
+        return;
+      }
+      const feePct = method === 'MANUAL_FREE' ? 0 : 10;
+      const fee = +(amt * (feePct / 100)).toFixed(2);
+      const net = +(amt - fee).toFixed(2);
+      document.getElementById('wdPreview').textContent = `Fee: ${feePct}% ($${fee.toFixed(2)}) | Net Payout: $${net.toFixed(2)} USDT`;
+    }
+
+    async function api(path, method, body) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const cleanPath = String(path || '').replace(/^\/+/, '');
+      const res = await fetch('./' + cleanPath, {
+        method: method || 'GET',
+        headers,
+        body: body ? JSON.stringify(body) : undefined
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Request failed');
+      return data;
+    }
+
+    async function doLogin() {
+      showAuthAlert('');
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPass').value;
+      if (!email || !password) {
+        showAuthAlert('Please enter both your Gmail address and password.');
+        return;
+      }
+      const btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      try {
+        const data = await api('/api/auth/login', 'POST', { email, password });
+        token = data.token;
+        localStorage.setItem('vmax_token', token);
+        showToast(data.message);
+        await refreshProfile();
+      } catch (e) {
+        showAuthAlert(e.message, false);
+        showToast(e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Login to Account';
+      }
+    }
+
+    async function loadCaptcha(resetAlert) {
+      if (resetAlert) {
+        const card = document.getElementById('quickCheckCard');
+        if (card) card.classList.remove('verified', 'error');
+      }
+      captchaState = { token: '', bubbles: [], decoys: [], expected: [], selected: [], verified: false };
+      renderCaptcha();
+      const statusEl = document.getElementById('qcStatusText');
+      if (statusEl) statusEl.textContent = 'Loading check...';
+      try {
+        const data = await api('/api/auth/captcha', 'GET');
+        const bubbles = Array.isArray(data.bubbles) ? data.bubbles : [];
+        const expected = bubbles.map(b => Number(b.value)).sort((a, b) => a - b);
+        captchaState = {
+          token: data.captchaToken || '',
+          bubbles,
+          decoys: Array.isArray(data.decoys) ? data.decoys : [],
+          expected,
+          selected: [],
+          verified: false
+        };
+        renderCaptcha();
+      } catch (e) {
+        if (statusEl) {
+          statusEl.textContent = 'Tap refresh to load check';
+          statusEl.className = 'qc-status-text error';
+        }
+      }
+    }
+
+    function renderCaptcha(wrongValue) {
+      const card = document.getElementById('quickCheckCard');
+      const statusEl = document.getElementById('qcStatusText');
+      const layer = document.getElementById('qcBubblesLayer');
+      if (!card || !statusEl || !layer) return;
+
+      card.classList.toggle('verified', captchaState.verified);
+      card.classList.toggle('error', Boolean(wrongValue));
+
+      [1, 2, 3].forEach(i => {
+        const bar = document.getElementById('qcBar' + i);
+        if (bar) bar.classList.toggle('active', captchaState.selected.length >= i);
+      });
+
+      if (wrongValue) {
+        statusEl.textContent = 'Wrong order! Tap smallest to largest';
+        statusEl.className = 'qc-status-text error';
+      } else if (captchaState.verified) {
+        statusEl.innerHTML = 'Verified &#10003;';
+        statusEl.className = 'qc-status-text verified';
+      } else if (captchaState.selected.length > 0) {
+        statusEl.textContent = `Selected ${captchaState.selected.length} / 3 — keep ascending`;
+        statusEl.className = 'qc-status-text';
+      } else {
+        statusEl.textContent = 'Tap smallest to largest';
+        statusEl.className = 'qc-status-text';
+      }
+
+      const decoysHtml = (captchaState.decoys || []).map(d =>
+        `<div class="qc-decoy" style="left:${Number(d.x)}%; top:${Number(d.y)}%; transform:rotate(${Number(d.rot || 0)}deg);" aria-hidden="true"></div>`
+      ).join('');
+
+      const bubblesHtml = (captchaState.bubbles || []).map(b => {
+        const val = Number(b.value);
+        const isSel = captchaState.selected.includes(val);
+        const isWrong = wrongValue === val;
+        const cls = 'qc-bubble' + (isSel ? ' selected' : '') + (isWrong ? ' wrong' : '');
+        return `<button type="button" class="${cls}" style="left:${Number(b.x)}%; top:${Number(b.y)}%; transform:rotate(${Number(b.rot || 0)}deg);" onclick="tapCaptchaBubble(${val})">${val}</button>`;
+      }).join('');
+
+      layer.innerHTML = decoysHtml + bubblesHtml;
+    }
+
+    function tapCaptchaBubble(val) {
+      if (captchaState.verified || !captchaState.bubbles.length) return;
+      if (captchaState.selected.includes(val)) return;
+
+      const nextIndex = captchaState.selected.length;
+      const expectedNext = captchaState.expected[nextIndex];
+      if (val !== expectedNext) {
+        renderCaptcha(val);
+        showAuthAlert('Quick check: tap the numbers from smallest to largest.', false);
+        setTimeout(() => {
+          loadCaptcha(true);
+        }, 550);
+        return;
+      }
+
+      showAuthAlert('');
+      captchaState.selected.push(val);
+      if (captchaState.selected.length === 3) {
+        captchaState.verified = true;
+      }
+      renderCaptcha();
+    }
+
+    async function doRegister() {
+      showAuthAlert('');
+      const fullName = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const pass = document.getElementById('regPass').value;
+      const confirmPass = document.getElementById('regConfirmPass').value;
+
+      if (!fullName || !email || !pass) {
+        showAuthAlert('Please fill in your full name, Gmail address, and password.', false);
+        return;
+      }
+      if (pass !== confirmPass) {
+        showAuthAlert('Passwords do not match.');
+        showToast('Passwords do not match.', true);
+        return;
+      }
+      if (pass.length < 6) {
+        showAuthAlert('Password must be at least 6 characters.');
+        return;
+      }
+      if (!captchaState.verified || captchaState.selected.length !== 3 || !captchaState.token) {
+        showAuthAlert('Please complete the Quick check by tapping the 3 numbers from smallest to largest.', false);
+        return;
+      }
+
+      const btn = document.getElementById('regSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Creating account...';
+      try {
+        const data = await api('/api/auth/register', 'POST', {
+          fullName,
+          email,
+          password: pass,
+          country: document.getElementById('regCountry').value,
+          referralCode: document.getElementById('regRef').value,
+          captchaToken: captchaState.token,
+          captchaAnswer: captchaState.selected
+        });
+        token = data.token;
+        localStorage.setItem('vmax_token', token);
+        showToast(data.message);
+        await refreshProfile();
+      } catch (e) {
+        showAuthAlert(e.message, false);
+        showToast(e.message, true);
+        loadCaptcha(true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create account';
+      }
+    }
+
+    function renderLeaderboard() {
+      const baseCountries = [
+        { name: 'Canada', base: 7700 },
+        { name: 'United States', base: 6450 },
+        { name: 'Bangladesh', base: 5320 },
+        { name: 'United Kingdom', base: 4180 },
+        { name: 'Germany', base: 2540 }
+      ];
+      const daySlot = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+      const hourIncrement = Math.floor((Date.now() % (24 * 60 * 60 * 1000)) / 3600000) * 65;
+      const rotated = baseCountries.map((_, idx) => baseCountries[(idx + daySlot) % baseCountries.length]);
+      document.getElementById('leaderboardList').innerHTML = rotated.map((c, idx) => {
+        const val = (c.base + hourIncrement + (4 - idx) * 45).toLocaleString();
+        return `<div class="lb-row">
+          <div><strong>#${idx + 1} ${c.name}</strong></div>
+          <div style="color:${idx === 0 ? 'var(--amber-text)' : 'var(--success-text)'}; font-weight:700;">$${val} USDT</div>
+        </div>`;
+      }).join('');
+    }
+
+    async function refreshProfile() {
+      if (!token) return;
+      try {
+        mePayload = await api('/api/me');
+        currentUser = mePayload.user;
+        document.getElementById('authPanel').classList.add('hidden');
+        document.getElementById('authModalBackdrop').classList.add('hidden');
+        document.getElementById('pubHeaderActions').classList.add('hidden');
+        document.getElementById('userChip').classList.remove('hidden');
+        document.getElementById('appPanel').classList.remove('hidden');
+        document.getElementById('userChip').textContent = currentUser.id;
+        document.getElementById('uidLabel').textContent = currentUser.id;
+        document.getElementById('availBal').textContent = Number(currentUser.availableBalance).toFixed(2);
+        document.getElementById('holdBal').textContent = Number(currentUser.holdingBalance).toFixed(2);
+        const totalSpins = (currentUser.tier100Spins || 0) + (currentUser.tier1000Spins || 0);
+        document.getElementById('spinsLeft').textContent = totalSpins;
+        document.getElementById('homeSpinsCount').textContent = totalSpins;
+
+        document.getElementById('myRefCode').value = currentUser.referralCode;
+        document.getElementById('myRefLink').value = window.location.origin + '/?ref=' + currentUser.referralCode;
+        document.getElementById('refTotal').textContent = mePayload.referrals.qualifiedCount + ' / ' + mePayload.referrals.totalCount;
+        document.getElementById('refEarned').textContent = '$' + Number(mePayload.referrals.totalIncome).toFixed(2);
+        document.getElementById('adminTabBtn').classList.toggle('hidden', currentUser.role !== 'ADMIN');
+
+        renderLeaderboard();
+        renderShareLevels();
+        renderHoldings();
+        renderMyDeposits();
+        renderMyWithdrawals();
+        renderReferrals();
+      } catch (_) {
+        logout();
+      }
+    }
+
+    function renderShareLevels() {
+      const levels = mePayload?.shareLevels || [];
+      const activeIds = new Set((mePayload?.holdings || []).filter(h => h.status === 'ACTIVE').map(h => h.level));
+      document.getElementById('shareLevelsGrid').innerHTML = levels.map(l => {
+        const active = activeIds.has(l.level);
+        return `<div class="level-card">
+          <div>
+            <div style="font-weight:800; color:var(--text-main);">${l.name}</div>
+            <div style="font-size:20px; font-weight:900; color:var(--text-main); margin-top:6px;">$${Number(l.investmentPrice).toLocaleString()}</div>
+            <div style="color:var(--success-text); font-weight:700; font-size:13px; margin-top:4px;">Daily Profit: +$${Number(l.dailyProfit).toFixed(2)} / day</div>
+            <div class="muted" style="font-size:12px;">Duration: ${l.holdingDays} Days</div>
+          </div>
+          <button class="btn ${active ? 'btn-ghost' : 'btn-primary'}" ${active ? 'disabled' : ''} onclick="buyShare(${l.level})">
+            ${active ? 'Active' : 'Buy Share'}
+          </button>
+        </div>`;
+      }).join('');
+    }
+
+    async function buyShare(level) {
+      try {
+        const d = await api('/api/shares/buy', 'POST', { level });
+        showToast(d.message);
+        await refreshProfile();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    function renderHoldings() {
+      const list = mePayload?.holdings || [];
+      const oneDayMs = 24 * 60 * 60 * 1000;
+      const now = Date.now();
+      document.getElementById('holdingsList').innerHTML = list.length ? list.map(h => {
+        const elapsed = now - (h.lastClaimAt || now);
+        const ready = elapsed >= oneDayMs;
+        const minsLeft = Math.max(1, Math.ceil((oneDayMs - elapsed) / 60000));
+        const hrs = Math.floor(minsLeft / 60);
+        const mins = minsLeft % 60;
+        const statusText = ready ? 'Ready to claim now' : `Next claim in ${hrs}h ${mins}m`;
+        return `<div class="stat-box" style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong>${h.name}</strong> — Invested $${h.amountInvested}
+            <div style="color:var(--success-text); font-weight:700; font-size:13px;">Daily Profit: +$${Number(h.dailyProfit).toFixed(2)} USDT</div>
+            <div class="muted" style="font-size:12px;">${statusText}</div>
+          </div>
+          <button class="btn ${ready ? 'btn-success' : 'btn-ghost'}" onclick="claimDaily('${h.id}')">Claim Daily Profit</button>
+        </div>`;
+      }).join('') : '<div class="muted">No active shares yet. Open Shares tab to activate Level 1–12.</div>';
+    }
+
+    async function claimDaily(holdingId) {
+      try {
+        const d = await api('/api/shares/claim', 'POST', { holdingId });
+        showToast(d.message);
+        await refreshProfile();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    function showDepAlert(msg, isOk) {
+      const box = document.getElementById('depAlert');
+      if (!box) return;
+      if (!msg) { box.style.display = 'none'; box.textContent = ''; return; }
+      box.textContent = msg;
+      box.className = isOk ? 'inline-alert ok' : 'inline-alert';
+      box.style.display = 'block';
+    }
+
+    async function submitDeposit() {
+      showDepAlert('');
+      const txHash = document.getElementById('depTxInput').value.trim();
+      if (!txHash) {
+        showDepAlert('Please paste your BSC BEP20 TxID (0x...) first.', false);
+        showToast('TxID is required.', true);
+        return;
+      }
+      const btn = document.getElementById('depVerifyBtn');
+      btn.disabled = true;
+      btn.textContent = 'Verifying on BSC Blockchain...';
+      try {
+        const data = await api('/api/deposit/verify-bep20', 'POST', {
+          userId: currentUser.id,
+          email: currentUser.email,
+          txHash
+        });
+        document.getElementById('depTxInput').value = '';
+        showDepAlert(data.message, true);
+        showToast(data.message);
+        await refreshProfile();
+      } catch (e) {
+        showDepAlert(e.message, false);
+        showToast(e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify TxID & Credit Instantly';
+      }
+    }
+
+    function renderMyDeposits() {
+      const el = document.getElementById('myDepositList');
+      if (!el) return;
+      const deps = (mePayload?.transactions || []).filter(t => t.type === 'DEPOSIT');
+      el.innerHTML = deps.length ? deps.map(d =>
+        `<div class="stat-box" style="margin-top:8px;">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>+$${Number(d.amount).toFixed(2)} USDT</strong>
+            <span class="badge badge-green">${d.status}</span>
+          </div>
+          <div class="muted" style="word-break:break-all;">TxID: ${d.txHash || d.txId}</div>
+        </div>`
+      ).join('') : '<div class="muted">No deposits yet.</div>';
+    }
+
+    async function submitWithdraw() {
+      try {
+        const data = await api('/api/wallet/withdraw', 'POST', {
+          userId: currentUser.id,
+          email: currentUser.email,
+          amount: Number(document.getElementById('wdAmount').value),
+          destinationWallet: document.getElementById('wdWallet').value,
+          method: document.getElementById('wdMethod').value
+        });
+        document.getElementById('wdWallet').value = '';
+        document.getElementById('wdAmount').value = '';
+        document.getElementById('wdPreview').textContent = '';
+        showToast(data.message);
+        await refreshProfile();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    function renderMyWithdrawals() {
+      const wds = (mePayload?.transactions || []).filter(t => t.type === 'WITHDRAWAL');
+      document.getElementById('myWithdrawList').innerHTML = wds.length ? wds.map(w =>
+        `<div class="stat-box" style="margin-top:8px;">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>$${w.amount} USDT (Net: $${w.netAmount})</strong>
+            <span class="badge ${w.status === 'APPROVED' ? 'badge-green' : w.status === 'REJECTED' ? 'badge-red' : 'badge-amber'}">${w.status}</span>
+          </div>
+          <div class="muted" style="word-break:break-all;">To: ${w.walletAddress}</div>
+        </div>`
+      ).join('') : '<div class="muted">No withdrawals yet.</div>';
+    }
+
+    function renderReferrals() {
+      const hist = mePayload?.referrals?.history || [];
+      document.getElementById('refHistoryList').innerHTML = hist.length ? hist.map(r =>
+        `<div class="lb-row">
+          <div><strong>${r.id}</strong> — ${r.fullName}</div>
+          <span class="badge ${r.qualified ? 'badge-green' : ''}">${r.qualified ? 'Deposited (5% Earned)' : 'Joined ($0 until deposit)'}</span>
+        </div>`
+      ).join('') : '<div class="muted">No referrals yet. Share your link to earn 5% on verified deposits.</div>';
+    }
+
+    async function playSpin() {
+      const btn = document.getElementById('spinBtn');
+      btn.disabled = true;
+      const slots = Array.from(document.querySelectorAll('#wheelGrid .slot'));
+      let step = 0;
+      const timer = setInterval(() => {
+        slots.forEach(s => s.classList.remove('lit'));
+        slots[step % slots.length].classList.add('lit');
+        step++;
+      }, 85);
+      try {
+        const data = await api('/api/rewards/spin', 'POST', {});
+        const wonAmt = Number(data.prizeAmount);
+        setTimeout(async () => {
+          clearInterval(timer);
+          slots.forEach(s => s.classList.remove('lit'));
+          const winningSlot = slots.find(s => Number(s.textContent.replace('$', '').trim()) === wonAmt);
+          if (winningSlot) winningSlot.classList.add('lit');
+          btn.disabled = false;
+          showToast(data.message);
+          await refreshProfile();
+        }, 1800);
+      } catch (e) {
+        clearInterval(timer);
+        slots.forEach(s => s.classList.remove('lit'));
+        btn.disabled = false;
+        showToast(e.message, true);
+      }
+    }
+
+    function openAdminSubTab(secId, btn) {
+      ['adminUsersSec', 'adminTasksSec', 'adminWdSec', 'adminDepSec', 'adminTxSec', 'adminLevelsSec'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+      const target = document.getElementById(secId);
+      if (target) target.classList.remove('hidden');
+      document.querySelectorAll('.admin-subtab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    async function loadAdminOverview() {
+      try {
+        adminCache = await api('/api/admin/overview');
+        renderAdminSummary();
+        renderAdminUsers();
+        renderAdminHoldings();
+        renderAdminWithdrawals();
+        renderAdminDeposits();
+        renderAdminTransactions();
+        renderAdminLevels();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    function renderAdminSummary() {
+      const s = adminCache.summary || {};
+      const el = document.getElementById('adminSummaryGrid');
+      if (!el) return;
+      el.innerHTML = `
+        <div class="stat-box">
+          <div class="muted" style="font-size:11px;">Registered Users</div>
+          <div style="font-size:20px; font-weight:900;">${Number(s.totalUsers || 0)}</div>
+        </div>
+        <div class="stat-box">
+          <div class="muted" style="font-size:11px;">Total Deposited</div>
+          <div style="font-size:20px; font-weight:900; color:var(--success-text);">$${Number(s.totalDeposited || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        </div>
+        <div class="stat-box">
+          <div class="muted" style="font-size:11px;">Active Holding</div>
+          <div style="font-size:20px; font-weight:900; color:var(--accent-text);">$${Number(s.totalHolding || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        </div>
+        <div class="stat-box">
+          <div class="muted" style="font-size:11px;">Active Share Tasks</div>
+          <div style="font-size:20px; font-weight:900;">${Number(s.activeTasksCount || 0)}</div>
+        </div>
+        <div class="stat-box">
+          <div class="muted" style="font-size:11px;">Pending Withdrawals (${Number(s.pendingWithdrawalsCount || 0)})</div>
+          <div style="font-size:20px; font-weight:900; color:var(--amber-text);">$${Number(s.pendingWithdrawalsAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        </div>
+        <div class="stat-box">
+          <div class="muted" style="font-size:11px;">Approved Payouts</div>
+          <div style="font-size:20px; font-weight:900; color:var(--success-text);">$${Number(s.approvedWithdrawalsAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        </div>
+      `;
+    }
+
+    function toggleAdminUserDetails(userId) {
+      expandedAdminUserId = expandedAdminUserId === userId ? null : userId;
+      renderAdminUsers();
+    }
+
+    function renderAdminUserDrawer(u) {
+      const uDeps = (adminCache.deposits || []).filter(d => d.userId === u.id);
+      const uWds = (adminCache.withdrawals || []).filter(w => w.userId === u.id);
+      const uTasks = (adminCache.holdings || []).filter(h => h.userId === u.id);
+      const uTx = (adminCache.transactions || []).filter(t => t.userId === u.id);
+
+      const tasksHtml = uTasks.length ? uTasks.map(t =>
+        `<div style="padding:6px 0; border-bottom:1px solid var(--border);">
+          <strong>${escapeHtml(t.name)}</strong> ($${Number(t.amountInvested).toFixed(2)}) &bull; Daily +$${Number(t.dailyProfit).toFixed(2)} &bull; <span class="badge badge-green">${escapeHtml(t.status)}</span>
+        </div>`
+      ).join('') : '<div class="muted">No active share tasks.</div>';
+
+      const depsHtml = uDeps.length ? uDeps.slice(0, 10).map(d =>
+        `<div style="padding:6px 0; border-bottom:1px solid var(--border); word-break:break-all;">
+          <strong>+$${Number(d.amount).toFixed(2)}</strong> &bull; ${escapeHtml(d.txHash || d.txId)} &bull; <span class="badge badge-green">${escapeHtml(d.status)}</span>
+        </div>`
+      ).join('') : '<div class="muted">No deposits recorded.</div>';
+
+      const wdsHtml = uWds.length ? uWds.slice(0, 10).map(w =>
+        `<div style="padding:6px 0; border-bottom:1px solid var(--border); word-break:break-all;">
+          <strong>$${Number(w.amount).toFixed(2)}</strong> (Net $${Number(w.netAmount).toFixed(2)}) &rarr; ${escapeHtml(w.walletAddress)} &bull; <span class="badge ${w.status === 'APPROVED' ? 'badge-green' : w.status === 'REJECTED' ? 'badge-red' : 'badge-amber'}">${escapeHtml(w.status)}</span>
+        </div>`
+      ).join('') : '<div class="muted">No withdrawal requests.</div>';
+
+      const activityHtml = uTx.length ? uTx.slice(0, 12).map(t =>
+        `<div style="padding:5px 0; border-bottom:1px solid var(--border);">
+          <strong>${escapeHtml(t.type)}</strong>: $${Number(t.amount || 0).toFixed(2)} (${escapeHtml(t.status)}) &bull; <span class="muted">${t.createdAt ? new Date(t.createdAt).toLocaleString() : ''}</span>
+        </div>`
+      ).join('') : '<div class="muted">No activity yet.</div>';
+
+      return `<div class="admin-detail-drawer">
+        <div><strong>Country:</strong> ${escapeHtml(u.country)} &bull; <strong>Referral Code:</strong> ${escapeHtml(u.referralCode)} &bull; <strong>Referred By:</strong> ${escapeHtml(u.referredBy || 'None')}</div>
+        <div style="margin-top:4px;"><strong>Joined:</strong> ${u.createdAt ? new Date(u.createdAt).toLocaleString() : '--'} &bull; <strong>Spins Left:</strong> ${(u.tier100Spins || 0) + (u.tier1000Spins || 0)} &bull; <strong>Spin Winnings:</strong> $${Number(u.totalSpinWinnings || 0).toFixed(2)}</div>
+        <div style="margin-top:10px;"><strong>Share Tasks (${uTasks.length})</strong>${tasksHtml}</div>
+        <div style="margin-top:10px;"><strong>Deposits (${uDeps.length})</strong>${depsHtml}</div>
+        <div style="margin-top:10px;"><strong>Withdrawals (${uWds.length})</strong>${wdsHtml}</div>
+        <div style="margin-top:10px;"><strong>Recent Activity (${uTx.length})</strong>${activityHtml}</div>
+      </div>`;
+    }
+
+    function renderAdminUsers() {
+      const q = (document.getElementById('adminSearch').value || '').toLowerCase();
+      const filtered = (adminCache.users || []).filter(u =>
+        (u.id || '').toLowerCase().includes(q) ||
+        (u.email || '').toLowerCase().includes(q) ||
+        (u.fullName || '').toLowerCase().includes(q) ||
+        (u.referralCode || '').toLowerCase().includes(q)
+      );
+      document.getElementById('adminUsersList').innerHTML = filtered.length ? filtered.map(u => {
+        const isExpanded = expandedAdminUserId === u.id;
+        return `<div class="stat-box" style="margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong>${escapeHtml(u.id)}</strong> &mdash; ${escapeHtml(u.fullName)}
+              <span class="badge ${u.isBanned ? 'badge-red' : 'badge-green'}">${u.isBanned ? 'BANNED' : 'ACTIVE'}</span>
+              <div class="muted">${escapeHtml(u.email)} &bull; ${escapeHtml(u.country || 'United States')}</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-accent" onclick="toggleAdminUserDetails('${escapeHtml(u.id)}')">${isExpanded ? 'Hide Details' : 'Full Details'}</button>
+              <button class="btn btn-outline" onclick="promptAdjust('${escapeHtml(u.id)}', ${Number(u.availableBalance || 0)})">Edit Balance</button>
+              ${u.role !== 'ADMIN' ? `<button class="btn ${u.isBanned ? 'btn-success' : 'btn-danger'}" onclick="toggleBan('${escapeHtml(u.id)}')">${u.isBanned ? 'Unban' : 'Ban'}</button>` : ''}
+            </div>
+          </div>
+          <div class="admin-mini-grid">
+            <div><span class="muted" style="font-size:11px;">Available</span><div style="font-weight:800;">$${Number(u.availableBalance || 0).toFixed(2)}</div></div>
+            <div><span class="muted" style="font-size:11px;">Holding</span><div style="font-weight:800; color:var(--accent-text);">$${Number(u.holdingBalance || 0).toFixed(2)}</div></div>
+            <div><span class="muted" style="font-size:11px;">Total Deposited</span><div style="font-weight:800; color:var(--success-text);">$${Number(u.totalDeposited || 0).toFixed(2)}</div></div>
+            <div><span class="muted" style="font-size:11px;">Active Tasks</span><div style="font-weight:800;">${Number(u.activeTasksCount || 0)}</div></div>
+            <div><span class="muted" style="font-size:11px;">Daily Claims</span><div style="font-weight:800;">$${Number(u.totalClaimsEarned || 0).toFixed(2)}</div></div>
+            <div><span class="muted" style="font-size:11px;">Withdrawn</span><div style="font-weight:800;">$${Number(u.totalWithdrawn || 0).toFixed(2)}</div></div>
+          </div>
+          ${isExpanded ? renderAdminUserDrawer(u) : ''}
+        </div>`;
+      }).join('') : '<div class="muted">No matching users found.</div>';
+    }
+
+    function renderAdminHoldings() {
+      const el = document.getElementById('adminHoldingsList');
+      if (!el) return;
+      const list = adminCache.holdings || [];
+      el.innerHTML = list.length ? list.map(h =>
+        `<div class="stat-box" style="margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <div><strong>${escapeHtml(h.userId)}</strong> (${escapeHtml(h.userEmail || h.userName || '')})</div>
+            <span class="badge badge-green">${escapeHtml(h.status)}</span>
+          </div>
+          <div style="margin-top:4px; font-weight:700;">${escapeHtml(h.name)} &mdash; Invested $${Number(h.amountInvested).toFixed(2)} &bull; Daily Profit +$${Number(h.dailyProfit).toFixed(2)}</div>
+          <div class="muted" style="font-size:12px;">Started: ${h.createdAt ? new Date(h.createdAt).toLocaleString() : '--'}</div>
+        </div>`
+      ).join('') : '<div class="muted">No share tasks activated yet.</div>';
+    }
+
+    async function promptAdjust(userId, currentAvail) {
+      const next = window.prompt('Set new Available Balance (USDT) for ' + userId + ':', currentAvail);
+      if (next === null || next.trim() === '' || Number.isNaN(Number(next))) return;
+      try {
+        const d = await api('/api/admin/adjust-balance', 'POST', { userId, availableBalance: Number(next) });
+        showToast(d.message);
+        await loadAdminOverview();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    function renderAdminWithdrawals() {
+      const list = adminCache.withdrawals || [];
+      document.getElementById('adminWdList').innerHTML = list.length ? list.map(w =>
+        `<div class="stat-box" style="margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <div><strong>UID: ${escapeHtml(w.userId)}</strong> (${escapeHtml(w.userEmail || w.userName || '')})</div>
+            <span class="badge ${w.status === 'APPROVED' ? 'badge-green' : w.status === 'REJECTED' ? 'badge-red' : 'badge-amber'}">${escapeHtml(w.status)}</span>
+          </div>
+          <div style="margin-top:4px; font-weight:700;">Requested $${Number(w.amount).toFixed(2)} | Net $${Number(w.netAmount).toFixed(2)} | ${escapeHtml(w.method || 'BEP20')}</div>
+          <div class="muted" style="word-break:break-all;">Wallet: ${escapeHtml(w.walletAddress)} &bull; ${w.createdAt ? new Date(w.createdAt).toLocaleString() : ''}</div>
+          ${w.status === 'PENDING' ? `<div style="display:flex; gap:8px; margin-top:8px;">
+            <button class="btn btn-success" onclick="setWd('${escapeHtml(w.txId)}','APPROVED')">Approve</button>
+            <button class="btn btn-danger" onclick="setWd('${escapeHtml(w.txId)}','REJECTED')">Reject</button>
+          </div>` : ''}
+        </div>`
+      ).join('') : '<div class="muted">No withdrawal requests yet.</div>';
+    }
+
+    function renderAdminDeposits() {
+      const deps = adminCache.deposits || [];
+      document.getElementById('adminDepList').innerHTML = deps.length ? deps.slice(0, 50).map(d =>
+        `<div class="stat-box" style="margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <div><strong>UID: ${escapeHtml(d.userId)}</strong> (${escapeHtml(d.userEmail || d.userName || '')}) &bull; +$${Number(d.amount).toFixed(2)} USDT</div>
+            <span class="badge badge-green">${escapeHtml(d.status)}</span>
+          </div>
+          <div class="muted" style="word-break:break-all;">TxID: ${escapeHtml(d.txHash || d.txId)} &bull; ${d.createdAt ? new Date(d.createdAt).toLocaleString() : ''}</div>
+        </div>`
+      ).join('') : '<div class="muted">No verified deposits yet.</div>';
+    }
+
+    function renderAdminTransactions() {
+      const el = document.getElementById('adminTxList');
+      if (!el) return;
+      const list = adminCache.transactions || [];
+      el.innerHTML = list.length ? list.slice(0, 80).map(t =>
+        `<div class="stat-box" style="margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <div><strong>${escapeHtml(t.type)}</strong> &mdash; ${escapeHtml(t.userId)} (${escapeHtml(t.userEmail || t.userName || '')})</div>
+            <span class="badge ${t.status === 'APPROVED' ? 'badge-green' : t.status === 'REJECTED' ? 'badge-red' : 'badge-amber'}">${escapeHtml(t.status)}</span>
+          </div>
+          <div class="muted" style="margin-top:4px;">Amount: $${Number(t.amount || 0).toFixed(2)} &bull; ${escapeHtml(t.network || '')} &bull; ${t.createdAt ? new Date(t.createdAt).toLocaleString() : ''}</div>
+        </div>`
+      ).join('') : '<div class="muted">No platform transactions yet.</div>';
+    }
+
+    function renderAdminLevels() {
+      document.getElementById('adminLevelsList').innerHTML = (adminCache.shareLevels || []).map(l =>
+        `<div class="stat-box" style="margin-top:8px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <strong style="min-width:150px;">${escapeHtml(l.name)}</strong>
+          <div style="flex:1; min-width:110px;">
+            <label style="margin-top:0;">Buy Price ($)</label>
+            <input id="lvlPrice_${l.level}" type="number" step="0.01" value="${l.investmentPrice}" />
+          </div>
+          <div style="flex:1; min-width:110px;">
+            <label style="margin-top:0;">Daily Profit ($)</label>
+            <input id="lvlProfit_${l.level}" type="number" step="0.01" value="${l.dailyProfit}" />
+          </div>
+          <button class="btn btn-primary" style="margin-top:16px;" onclick="saveLevel(${l.level})">Save</button>
+        </div>`
+      ).join('');
+    }
+
+    async function saveLevel(level) {
+      try {
+        const investmentPrice = Number(document.getElementById('lvlPrice_' + level).value);
+        const dailyProfit = Number(document.getElementById('lvlProfit_' + level).value);
+        const d = await api('/api/admin/update-level', 'POST', { level, investmentPrice, dailyProfit });
+        showToast(d.message);
+        await loadAdminOverview();
+        await refreshProfile();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function toggleBan(userId) {
+      try {
+        const d = await api('/api/admin/toggle-ban', 'POST', { userId });
+        showToast(d.message);
+        await loadAdminOverview();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function setWd(txId, status) {
+      try {
+        const d = await api('/api/admin/withdraw/status', 'POST', { txId, status });
+        showToast(d.message);
+        await loadAdminOverview();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    function logout() {
+      token = '';
+      currentUser = null;
+      localStorage.removeItem('vmax_token');
+      document.getElementById('authPanel').classList.remove('hidden');
+      document.getElementById('pubHeaderActions').classList.remove('hidden');
+      document.getElementById('userChip').classList.add('hidden');
+      document.getElementById('appPanel').classList.add('hidden');
+      document.getElementById('userChip').textContent = 'LIVE';
+    }
+
+    loadPublicOverview();
+    refreshProfile();
+  </script>
+</body>
+</html>

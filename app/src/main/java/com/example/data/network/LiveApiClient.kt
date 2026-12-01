@@ -8,6 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 data class ApiOtpRequestResult(
@@ -22,6 +23,23 @@ data class ApiOtpVerifyResult(
     val referralCode: String? = null
 )
 
+data class ApiLoginResult(
+    val success: Boolean,
+    val message: String,
+    val userId: String? = null,
+    val fullName: String? = null,
+    val email: String? = null,
+    val country: String? = null,
+    val referralCode: String? = null,
+    val role: String? = null,
+    val isBanned: Boolean = false,
+    val availableBalance: Double = 0.0,
+    val holdingBalance: Double = 0.0,
+    val bonusBalance: Double = 0.0,
+    val tier100Spins: Int = 0,
+    val tier1000Spins: Int = 0
+)
+
 object LiveApiClient {
 
     val baseUrl: String
@@ -29,9 +47,9 @@ object LiveApiClient {
 
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(25, TimeUnit.SECONDS)
-            .readTimeout(65, TimeUnit.SECONDS)
-            .writeTimeout(25, TimeUnit.SECONDS)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(75, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
             .build()
     }
 
@@ -66,13 +84,13 @@ object LiveApiClient {
                     put("referralCode", referralCode.trim())
                 }
             }
-            val (code, body) = executePost("$baseUrl/api/auth/register", payload)
+            val (code, body) = executePostWithColdStartRetry("$baseUrl/api/auth/register", payload)
             val json = parseJsonSafely(body)
             val success = json?.optBoolean("success", false) == true && code in 200..299
             val msg = json?.optString("message")?.takeIf { it.isNotBlank() }
                 ?: if (success) "OTP sent successfully to $email." else "Unable to send OTP to your Gmail (HTTP $code)."
             ApiOtpRequestResult(success = success, message = msg)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             ApiOtpRequestResult(
                 success = false,
                 message = "Cannot reach V-Max Profit server to send Gmail OTP. Please check internet and try again."
@@ -85,7 +103,7 @@ object LiveApiClient {
             val payload = JSONObject().apply {
                 put("email", email.trim().lowercase())
             }
-            val (code, body) = executePost("$baseUrl/api/auth/resend-otp", payload)
+            val (code, body) = executePostWithColdStartRetry("$baseUrl/api/auth/resend-otp", payload)
             val json = parseJsonSafely(body)
             val success = json?.optBoolean("success", false) == true && code in 200..299
             val msg = json?.optString("message")?.takeIf { it.isNotBlank() }
@@ -108,7 +126,7 @@ object LiveApiClient {
                 put("email", email.trim().lowercase())
                 put("otp", otp.trim())
             }
-            val (code, body) = executePost("$baseUrl/api/auth/verify-otp", payload)
+            val (code, body) = executePostWithColdStartRetry("$baseUrl/api/auth/verify-otp", payload)
             val json = parseJsonSafely(body)
             val success = json?.optBoolean("success", false) == true && code in 200..299
             val msg = json?.optString("message")?.takeIf { it.isNotBlank() }
@@ -125,6 +143,41 @@ object LiveApiClient {
                 success = false,
                 message = "Network error while verifying OTP. Please try again."
             )
+        }
+    }
+
+    suspend fun loginOnServer(email: String, passwordPlain: String): ApiLoginResult? = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().apply {
+                put("email", email.trim().lowercase())
+                put("password", passwordPlain)
+            }
+            val (code, body) = executePostWithColdStartRetry("$baseUrl/api/auth/login", payload)
+            val json = parseJsonSafely(body) ?: return@withContext null
+            val success = json.optBoolean("success", false) && code in 200..299
+            val msg = json.optString("message", "Login response")
+            val userObj = json.optJSONObject("user")
+            if (!success || userObj == null) {
+                return@withContext ApiLoginResult(success = false, message = msg)
+            }
+            ApiLoginResult(
+                success = true,
+                message = msg,
+                userId = userObj.optString("id"),
+                fullName = userObj.optString("fullName"),
+                email = userObj.optString("email"),
+                country = userObj.optString("country", "United States"),
+                referralCode = userObj.optString("referralCode"),
+                role = userObj.optString("role", "USER"),
+                isBanned = userObj.optBoolean("isBanned", false),
+                availableBalance = userObj.optDouble("availableBalance", 0.0),
+                holdingBalance = userObj.optDouble("holdingBalance", 0.0),
+                bonusBalance = userObj.optDouble("bonusBalance", 0.0),
+                tier100Spins = userObj.optInt("tier100Spins", 0),
+                tier1000Spins = userObj.optInt("tier1000Spins", 0)
+            )
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -173,6 +226,19 @@ object LiveApiClient {
             executePost("$baseUrl/api/wallet/withdraw", payload).first in 200..299
         } catch (_: Exception) {
             false
+        }
+    }
+
+    private fun executePostWithColdStartRetry(url: String, payload: JSONObject): Pair<Int, String> {
+        return try {
+            val first = executePost(url, payload)
+            if (first.first == 502 || first.first == 504) {
+                executePost(url, payload)
+            } else {
+                first
+            }
+        } catch (e: IOException) {
+            executePost(url, payload)
         }
     }
 

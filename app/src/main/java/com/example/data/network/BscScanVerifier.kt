@@ -36,8 +36,10 @@ object BscScanVerifier {
 
     private val rpcEndpoints = listOf(
         "https://bsc-dataseed.binance.org/",
+        "https://bsc-dataseed.bnbchain.org/",
         "https://bsc-dataseed1.defibit.io/",
-        "https://bsc-dataseed1.ninicoin.io/"
+        "https://bsc-dataseed1.ninicoin.io/",
+        "https://bsc-rpc.publicnode.com"
     )
 
     private val client: OkHttpClient by lazy {

@@ -1,9 +1,12 @@
 /**
- * V-Max Profit — Live Backend Server & Web Portal
- * Deployed on Render: https://v-max-profit.onrender.com
+ * V-Max Profit — Full-Stack Website Server (Hostinger Node.js / VPS / Cloud Ready)
  */
 
 require('dotenv').config();
+const dns = require('dns');
+if (typeof dns.setDefaultResultOrder === 'function') {
+  dns.setDefaultResultOrder('ipv4first');
+}
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
@@ -15,7 +18,7 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 
 const app = express();
-const PORT = process.env.PORT || 10000;
+const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'vmax_profit_jwt_secret_2026';
 
 // Official BEP20 USDT Treasury & Token Constants
@@ -24,11 +27,13 @@ const BSC_USDT_CONTRACT = '0x55d398326f99059ff775485246999027b3197955';
 const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const BSC_RPC_URLS = [
   'https://bsc-dataseed.binance.org/',
+  'https://bsc-dataseed.bnbchain.org/',
   'https://bsc-dataseed1.defibit.io/',
-  'https://bsc-dataseed1.ninicoin.io/'
+  'https://bsc-dataseed1.ninicoin.io/',
+  'https://bsc-rpc.publicnode.com'
 ];
 
-// Master Admin Config (Server-Side Only — Never Exposed to Regular Users)
+// Master Admin Config (Server-Side Only — Never Exposed Publicly)
 const MASTER_ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'roybmpartho@gmail.com').trim().toLowerCase();
 const MASTER_ADMIN_PASS = process.env.ADMIN_PASSWORD || 'Bmpartho@25';
 
@@ -36,17 +41,34 @@ const MASTER_ADMIN_PASS = process.env.ADMIN_PASSWORD || 'Bmpartho@25';
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 
-// Persistent File Store (Survives Restart / Sleep Cycles when disk persists)
+// Persistent File Store
 const DATA_DIR = path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'store.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const APK_FILE_PATH = path.join(PUBLIC_DIR, 'V-Max-Profit.apk');
+
+const DEFAULT_SHARE_LEVELS = [
+  { level: 1, name: 'V-Max Share Level 1', investmentPrice: 15, dailyProfit: 3.0, holdingDays: 180 },
+  { level: 2, name: 'V-Max Share Level 2', investmentPrice: 30, dailyProfit: 6.0, holdingDays: 180 },
+  { level: 3, name: 'V-Max Share Level 3', investmentPrice: 60, dailyProfit: 12.0, holdingDays: 180 },
+  { level: 4, name: 'V-Max Share Level 4', investmentPrice: 120, dailyProfit: 24.0, holdingDays: 180 },
+  { level: 5, name: 'V-Max Share Level 5', investmentPrice: 240, dailyProfit: 48.0, holdingDays: 180 },
+  { level: 6, name: 'V-Max Share Level 6', investmentPrice: 480, dailyProfit: 96.0, holdingDays: 180 },
+  { level: 7, name: 'V-Max Share Level 7', investmentPrice: 960, dailyProfit: 192.0, holdingDays: 180 },
+  { level: 8, name: 'V-Max Share Level 8', investmentPrice: 1920, dailyProfit: 384.0, holdingDays: 180 },
+  { level: 9, name: 'V-Max Share Level 9', investmentPrice: 3840, dailyProfit: 768.0, holdingDays: 180 },
+  { level: 10, name: 'V-Max Share Level 10', investmentPrice: 7680, dailyProfit: 1536.0, holdingDays: 180 },
+  { level: 11, name: 'V-Max Share Level 11', investmentPrice: 10000, dailyProfit: 2000.0, holdingDays: 180 },
+  { level: 12, name: 'V-Max Share Level 12', investmentPrice: 50000, dailyProfit: 10000.0, holdingDays: 180 }
+];
 
 const users = new Map();
 const pendingRegistrations = new Map();
+const usedCaptchaNonces = new Set();
 const transactions = [];
 const usedTxHashes = new Set();
 const spinHistory = [];
+const holdings = [];
+let shareLevels = DEFAULT_SHARE_LEVELS.map(l => ({ ...l }));
 
 function ensureDirectories() {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -63,9 +85,11 @@ function saveStore() {
     const payload = {
       users: Array.from(users.values()),
       pendingRegistrations: Array.from(pendingRegistrations.values()),
-      transactions: transactions.slice(-1000),
+      transactions: transactions.slice(-1500),
       usedTxHashes: Array.from(usedTxHashes),
-      spinHistory: spinHistory.slice(-500)
+      spinHistory: spinHistory.slice(-500),
+      holdings: holdings.slice(-1000),
+      shareLevels
     };
     fs.writeFileSync(DATA_FILE, JSON.stringify(payload, null, 2), 'utf8');
   } catch (err) {
@@ -91,14 +115,14 @@ function loadStore() {
           }
         }
       }
-      if (Array.isArray(raw.transactions)) {
-        transactions.push(...raw.transactions);
-      }
+      if (Array.isArray(raw.transactions)) transactions.push(...raw.transactions);
       if (Array.isArray(raw.usedTxHashes)) {
         for (const h of raw.usedTxHashes) usedTxHashes.add(String(h).toLowerCase());
       }
-      if (Array.isArray(raw.spinHistory)) {
-        spinHistory.push(...raw.spinHistory);
+      if (Array.isArray(raw.spinHistory)) spinHistory.push(...raw.spinHistory);
+      if (Array.isArray(raw.holdings)) holdings.push(...raw.holdings);
+      if (Array.isArray(raw.shareLevels) && raw.shareLevels.length === DEFAULT_SHARE_LEVELS.length) {
+        shareLevels = raw.shareLevels;
       }
     }
   } catch (err) {
@@ -112,7 +136,6 @@ function loadStore() {
       fullName: 'Master Administrator',
       email: MASTER_ADMIN_EMAIL,
       passwordHash: bcrypt.hashSync(MASTER_ADMIN_PASS, 10),
-      address: 'HQ',
       country: 'United States',
       availableBalance: 50000.0,
       holdingBalance: 0.0,
@@ -121,8 +144,6 @@ function loadStore() {
       tier1000Spins: 0,
       totalSpinWinnings: 0.0,
       isEmailVerified: true,
-      emailOtp: '',
-      kycStatus: 'VERIFIED',
       role: 'ADMIN',
       isBanned: false,
       referralCode: 'VMAX-PARTHO',
@@ -136,88 +157,176 @@ function loadStore() {
 
 loadStore();
 
-// Email OTP Sender (Nodemailer Gmail SMTP or Resend HTTP API)
-const smtpPort = parseInt(process.env.EMAIL_PORT || '465', 10);
+// Email OTP Sender (Hostinger SMTP / Gmail SMTP / HTTPS Relays)
+const emailHost = (process.env.EMAIL_HOST || 'smtp.gmail.com').trim();
 const emailUser = (process.env.EMAIL_USER || '').trim();
 const emailPass = (process.env.EMAIL_PASS || '').replace(/\s+/g, '');
+const googleScriptUrl = (process.env.GOOGLE_SCRIPT_MAIL_URL || '').trim();
+const brevoApiKey = (process.env.BREVO_API_KEY || '').trim();
+const resendApiKey = (process.env.RESEND_API_KEY || '').trim();
 
-const mailTransporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-  port: smtpPort,
-  secure: smtpPort === 465,
-  auth: {
-    user: emailUser,
-    pass: emailPass
-  },
-  connectionTimeout: 15000,
-  greetingTimeout: 15000,
-  socketTimeout: 15000
-});
+function createSmtpTransporter(port) {
+  return nodemailer.createTransport({
+    host: emailHost,
+    port,
+    secure: port === 465,
+    family: 4,
+    auth: {
+      user: emailUser,
+      pass: emailPass
+    },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 12000
+  });
+}
 
-async function sendOtpEmail(recipientEmail, otpCode) {
-  const htmlBody = `
-    <div style="font-family: Arial, sans-serif; background-color: #070B14; color: #FFFFFF; padding: 24px; border-radius: 12px; max-width: 500px; margin: auto;">
-      <h2 style="color: #00F0FF; margin-top: 0;">V-Max Profit Verification</h2>
-      <p style="font-size: 14px; color: #94A3B8;">Use this 6-digit verification code to complete your V-Max Profit registration:</p>
-      <div style="text-align: center; margin: 24px 0;">
-        <span style="font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #00F0FF; background: #0E1A33; padding: 12px 24px; border-radius: 8px; border: 1px solid #1E3A8A; display: inline-block;">
-          ${otpCode}
-        </span>
-      </div>
-      <p style="font-size: 12px; color: #94A3B8;">This code expires in 10 minutes. Never share your OTP with anyone.</p>
-      <p style="font-size: 11px; color: #475569; text-align: center;">© 2026 V-Max Profit Platform</p>
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[ch]));
+}
+
+function buildOtpEmailHtml(fullName, otpCode) {
+  const safeName = escapeHtml((fullName || '').trim() || 'Member');
+  const safeOtp = escapeHtml(otpCode);
+  const spacedOtp = safeOtp.split('').join(' ');
+
+  return `
+    <div style="margin:0;padding:24px 12px;background-color:#060A15;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+      <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:480px;margin:0 auto;background-color:#0E1730;border-radius:16px;border:1px solid #1E293B;overflow:hidden;">
+        <tr>
+          <td style="padding:28px 24px 22px 24px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:22px;">
+              <tr>
+                <td style="vertical-align:middle;padding-right:10px;">
+                  <div style="width:28px;height:28px;border-radius:999px;background-color:#00B8FF;color:#FFFFFF;font-size:16px;font-weight:900;line-height:28px;text-align:center;">&#10003;</div>
+                </td>
+                <td style="vertical-align:middle;">
+                  <div style="display:inline-block;padding:5px 12px;border-radius:4px;background:linear-gradient(90deg,#1E293B 0%,#0284C7 55%,#7C3AED 100%);background-color:#0284C7;color:#FFFFFF;font-size:18px;font-weight:900;letter-spacing:0.5px;">V-MAX</div>
+                </td>
+              </tr>
+            </table>
+            <div style="font-size:18px;font-weight:800;color:#FFFFFF;margin-bottom:14px;">Hi ${safeName}</div>
+            <div style="font-size:15px;line-height:1.55;color:#CBD5E1;margin-bottom:24px;">Use this code to confirm your email address for V-MAX registration</div>
+            <div style="text-align:center;margin:0 auto 24px auto;">
+              <div style="display:inline-block;background-color:#050811;border:1px solid #172554;border-radius:10px;padding:15px 30px;font-size:28px;font-weight:800;letter-spacing:4px;color:#FFFFFF;font-family:'Courier New',monospace;">
+                ${spacedOtp}
+              </div>
+            </div>
+            <div style="font-size:13px;line-height:1.6;color:#94A3B8;">This code will work for the next 10 minutes. If you didn't ask for this account, just ignore this email.</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="background-color:#080D1D;border-top:1px solid #1E293B;padding:16px 24px;text-align:center;">
+            <div style="font-size:12px;font-weight:700;color:#38BDF8;letter-spacing:0.4px;">V-MAX Profit &bull; 24/7 Verified Security</div>
+          </td>
+        </tr>
+      </table>
     </div>
   `;
+}
 
-  // Option 1: Gmail / SMTP via Nodemailer
-  if (emailUser && emailPass && emailPass !== 'your_google_app_password_here') {
+async function sendOtpEmail(recipientEmail, otpCode, fullName = 'Member') {
+  const subject = `V-MAX verification code: ${otpCode}`;
+  const textBody = `Hi ${fullName},\n\nUse this code to confirm your email address for V-MAX registration: ${otpCode}\n\nThis code will work for the next 10 minutes.`;
+  const htmlBody = buildOtpEmailHtml(fullName, otpCode);
+
+  // 1. HTTPS Relays (Google Apps Script / Brevo / Resend)
+  if (googleScriptUrl) {
     try {
-      const info = await mailTransporter.sendMail({
-        from: `"V-Max Profit Security" <${emailUser}>`,
-        to: recipientEmail,
-        subject: `V-Max Profit Verification Code: ${otpCode}`,
-        html: htmlBody
-      });
-      if (info && Array.isArray(info.accepted) && info.accepted.length > 0) {
-        return { sent: true };
+      const resp = await axios.post(
+        googleScriptUrl,
+        { to: recipientEmail, subject, html: htmlBody, text: textBody },
+        { timeout: 15000, maxRedirects: 5 }
+      );
+      if (resp.status >= 200 && resp.status < 300 && resp.data?.ok !== false) {
+        return { sent: true, provider: 'GOOGLE_SCRIPT' };
       }
-      return { sent: false, reason: 'Email server did not accept the recipient Gmail address.' };
+      return { sent: false, reason: 'Google Script email relay rejected the request.' };
     } catch (err) {
-      console.error('[SMTP Email OTP Error]', err.message);
-      return { sent: false, reason: 'Failed to deliver OTP email via Gmail SMTP: ' + err.message };
+      return { sent: false, reason: 'Google Script email relay failed: ' + err.message };
     }
   }
 
-  // Option 2: Resend HTTP API fallback (works on hosts restricting SMTP ports)
-  const resendKey = (process.env.RESEND_API_KEY || '').trim();
-  if (resendKey) {
+  if (brevoApiKey) {
     try {
       const resp = await axios.post(
-        'https://api.resend.com/emails',
+        'https://api.brevo.com/v3/smtp/email',
         {
-          from: process.env.EMAIL_FROM || 'V-Max Profit <onboarding@resend.dev>',
-          to: [recipientEmail],
-          subject: `V-Max Profit Verification Code: ${otpCode}`,
-          html: htmlBody
+          sender: { name: 'V-MAX', email: emailUser || MASTER_ADMIN_EMAIL },
+          to: [{ email: recipientEmail }],
+          subject,
+          htmlContent: htmlBody
         },
         {
-          headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+          headers: { 'api-key': brevoApiKey, 'Content-Type': 'application/json' },
           timeout: 15000
         }
       );
       if (resp.status >= 200 && resp.status < 300) {
-        return { sent: true };
+        return { sent: true, provider: 'BREVO' };
       }
     } catch (err) {
-      console.error('[Resend Email OTP Error]', err.message);
-      return { sent: false, reason: 'Failed to deliver OTP email via Resend API.' };
+      return { sent: false, reason: 'Brevo email delivery failed: ' + (err.response?.data?.message || err.message) };
     }
+  }
+
+  if (resendApiKey) {
+    try {
+      const resp = await axios.post(
+        'https://api.resend.com/emails',
+        {
+          from: process.env.EMAIL_FROM || 'V-MAX <onboarding@resend.dev>',
+          to: [recipientEmail],
+          subject,
+          html: htmlBody
+        },
+        {
+          headers: { Authorization: `Bearer ${resendApiKey}`, 'Content-Type': 'application/json' },
+          timeout: 15000
+        }
+      );
+      if (resp.status >= 200 && resp.status < 300) {
+        return { sent: true, provider: 'RESEND' };
+      }
+    } catch (err) {
+      return { sent: false, reason: 'Resend email delivery failed: ' + (err.response?.data?.message || err.message) };
+    }
+  }
+
+  // 2. Hostinger SMTP or Gmail SMTP (works natively on Hostinger & VPS)
+  if (emailUser && emailPass && emailPass !== 'your_google_app_password_here') {
+    const portsToTry = process.env.EMAIL_PORT ? [parseInt(process.env.EMAIL_PORT, 10)] : [465, 587];
+    let lastErr = '';
+    for (const port of portsToTry) {
+      try {
+        const transporter = createSmtpTransporter(port);
+        const info = await transporter.sendMail({
+          from: `"V-MAX" <${emailUser}>`,
+          to: recipientEmail,
+          subject,
+          html: htmlBody
+        });
+        if (info && Array.isArray(info.accepted) && info.accepted.length > 0) {
+          return { sent: true, provider: `SMTP_${port}` };
+        }
+      } catch (err) {
+        lastErr = err.message;
+        console.error(`[SMTP:${port} Error]`, err.message);
+      }
+    }
+    return { sent: false, reason: 'Failed to deliver OTP email: ' + lastErr };
   }
 
   return {
     sent: false,
     notConfigured: true,
-    reason: 'Gmail OTP service is not configured on Render yet. Set EMAIL_USER and Gmail App Password (EMAIL_PASS) in Render Environment.'
+    reason: 'Email OTP service is not configured in server environment (.env). Set EMAIL_USER & EMAIL_PASS (or GOOGLE_SCRIPT_MAIL_URL / BREVO_API_KEY).'
   };
 }
 
@@ -234,7 +343,6 @@ function sanitizeUser(user) {
     tier1000Spins: user.tier1000Spins || 0,
     totalSpinWinnings: Number((user.totalSpinWinnings || 0).toFixed(2)),
     isEmailVerified: Boolean(user.isEmailVerified),
-    kycStatus: user.kycStatus || 'UNVERIFIED',
     role: user.role || 'USER',
     isBanned: Boolean(user.isBanned),
     referralCode: user.referralCode,
@@ -292,12 +400,10 @@ async function verifyBscUsdtTransaction(txHash) {
     return { valid: false, message: 'Invalid TxID format. Enter a 66-character hash starting with 0x.' };
   }
 
-  // Duplicate prevention BEFORE calling blockchain RPC
   if (usedTxHashes.has(cleanHash)) {
     return { valid: false, duplicate: true, message: 'TxID already used' };
   }
 
-  // Try BscScan API first if key is provided, then public BSC RPC nodes
   const bscApiKey = process.env.BSCSCAN_API_KEY || '';
   if (bscApiKey) {
     try {
@@ -307,9 +413,7 @@ async function verifyBscUsdtTransaction(txHash) {
       );
       const parsed = parseBscReceipt(resp.data && resp.data.result);
       if (parsed) return parsed;
-    } catch (_) {
-      // Fallback to official BSC RPC nodes
-    }
+    } catch (_) {}
   }
 
   for (const rpcUrl of BSC_RPC_URLS) {
@@ -323,9 +427,7 @@ async function verifyBscUsdtTransaction(txHash) {
         const parsed = parseBscReceipt(resp.data.result);
         if (parsed) return parsed;
       }
-    } catch (_) {
-      // Try next RPC node
-    }
+    } catch (_) {}
   }
 
   return {
@@ -356,8 +458,7 @@ function parseBscReceipt(receipt) {
       if (toAddress === expectedWallet) {
         const hexVal = String(log.data || '0x0').replace(/^0x/, '') || '0';
         const rawWei = BigInt('0x' + hexVal);
-        const usdtAmount = Number(rawWei) / 1e18;
-        matchedAmount += usdtAmount;
+        matchedAmount += Number(rawWei) / 1e18;
       }
     }
   }
@@ -369,15 +470,15 @@ function parseBscReceipt(receipt) {
     };
   }
 
-  if (matchedAmount < 20.0) {
-    return { valid: false, message: `Minimum deposit is $20 USDT. Detected $${matchedAmount.toFixed(2)} USDT.` };
+  if (matchedAmount < 15.0) {
+    return { valid: false, message: `Minimum deposit is $15 USDT. Detected $${matchedAmount.toFixed(2)} USDT.` };
   }
 
   return { valid: true, amount: Number(matchedAmount.toFixed(2)) };
 }
 
 // -------------------------------------------------------------
-// HEALTH & STATUS
+// HEALTH & DIAGNOSTICS
 // -------------------------------------------------------------
 app.get('/api/health', (req, res) => {
   res.json({
@@ -388,11 +489,69 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+app.get('/api/public/overview', (req, res) => {
+  res.json({
+    success: true,
+    shareLevels
+  });
+});
+
+app.get('/api/auth/email-status', (req, res) => {
+  const provider = googleScriptUrl
+    ? 'GOOGLE_SCRIPT_HTTPS'
+    : brevoApiKey
+    ? 'BREVO_HTTPS'
+    : resendApiKey
+    ? 'RESEND_HTTPS'
+    : (emailUser && emailPass && emailPass !== 'your_google_app_password_here')
+    ? `SMTP_${emailHost}`
+    : 'NOT_CONFIGURED';
+  res.json({ ok: true, emailRelayProvider: provider });
+});
+
 // -------------------------------------------------------------
-// AUTHENTICATION ENDPOINTS
+// AUTHENTICATION ENDPOINTS (QUICK CHECK CAPTCHA & 1 ACCOUNT / GMAIL)
 // -------------------------------------------------------------
-app.post('/api/auth/register', async (req, res) => {
-  const { fullName, email, password, address, country, referralCode } = req.body;
+app.get('/api/auth/captcha', (req, res) => {
+  const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const chosen = pool.slice(0, 3);
+  const expected = [...chosen].sort((a, b) => a - b);
+
+  const slots = [
+    { x: 14, y: 24, rot: -8 },
+    { x: 42, y: 16, rot: 7 },
+    { x: 68, y: 28, rot: -6 },
+    { x: 26, y: 60, rot: 6 },
+    { x: 56, y: 64, rot: -7 }
+  ];
+  for (let i = slots.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    [slots[i], slots[j]] = [slots[j], slots[i]];
+  }
+
+  const bubbles = chosen.map((value, idx) => ({
+    value,
+    x: slots[idx].x,
+    y: slots[idx].y,
+    rot: slots[idx].rot
+  }));
+  const decoys = [slots[3], slots[4]];
+  const nonce = crypto.randomBytes(8).toString('hex');
+  const captchaToken = jwt.sign(
+    { kind: 'quick_check', expected, nonce },
+    JWT_SECRET,
+    { expiresIn: '10m' }
+  );
+
+  return res.json({ success: true, captchaToken, bubbles, decoys });
+});
+
+app.post('/api/auth/register', (req, res) => {
+  const { fullName, email, password, country, referralCode, captchaToken, captchaAnswer } = req.body;
   if (!fullName || !email || !password) {
     return res.status(400).json({ success: false, message: 'Full name, Gmail, and password are required.' });
   }
@@ -405,7 +564,6 @@ app.post('/api/auth/register', async (req, res) => {
     return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
   }
 
-  // Strictly one account per Gmail
   if (users.has(normalizedEmail)) {
     return res.status(409).json({
       success: false,
@@ -413,108 +571,51 @@ app.post('/api/auth/register', async (req, res) => {
     });
   }
 
-  const randomOtp = String(crypto.randomInt(100000, 999999));
-  const cleanedRef = referralCode
-    ? String(referralCode).trim().split('/ref/').pop().trim().toUpperCase()
-    : null;
-
-  const sendResult = await sendOtpEmail(normalizedEmail, randomOtp);
-  if (!sendResult.sent) {
-    return res.status(sendResult.notConfigured ? 503 : 502).json({
+  let claims = null;
+  try {
+    claims = jwt.verify(String(captchaToken || ''), JWT_SECRET);
+  } catch (_) {
+    claims = null;
+  }
+  if (!claims || claims.kind !== 'quick_check') {
+    return res.status(400).json({
       success: false,
-      message: sendResult.reason || 'Failed to send OTP to your Gmail. Registration not completed.'
+      message: 'Please complete the Quick check captcha (smallest to largest) first.'
     });
   }
+  if (claims.nonce && usedCaptchaNonces.has(claims.nonce)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Quick check expired. Please tap refresh and solve it again.'
+    });
+  }
+  const expected = Array.isArray(claims.expected) ? claims.expected.map(Number) : [];
+  const answer = Array.isArray(captchaAnswer) ? captchaAnswer.map(Number) : [];
+  const matches = expected.length === 3 && answer.length === 3 && expected.every((v, idx) => v === answer[idx]);
+  if (!matches) {
+    return res.status(400).json({
+      success: false,
+      message: 'Quick check incorrect. Select the numbers in order from smallest to largest.'
+    });
+  }
+  if (claims.nonce) {
+    usedCaptchaNonces.add(claims.nonce);
+    if (usedCaptchaNonces.size > 500) {
+      const first = usedCaptchaNonces.values().next().value;
+      usedCaptchaNonces.delete(first);
+    }
+  }
 
-  // Hold in pendingRegistrations ONLY — permanent account is created only after valid OTP verification
-  pendingRegistrations.set(normalizedEmail, {
+  const cleanedRef = referralCode
+    ? String(referralCode).trim().split('?ref=').pop().split('/ref/').pop().trim().toUpperCase()
+    : null;
+
+  const newUser = {
+    id: 'USR-' + crypto.randomInt(100000, 999999),
     fullName: String(fullName).trim(),
     email: normalizedEmail,
     passwordHash: bcrypt.hashSync(String(password), 10),
-    address: address || '',
     country: country || 'United States',
-    referredBy: cleanedRef || null,
-    otp: randomOtp,
-    expiresAt: Date.now() + 10 * 60 * 1000,
-    createdAt: new Date().toISOString()
-  });
-  saveStore();
-
-  return res.json({
-    success: true,
-    message: `OTP sent successfully to ${normalizedEmail}. Check your Gmail inbox or Spam folder.`,
-    email: normalizedEmail
-  });
-});
-
-app.post('/api/auth/resend-otp', async (req, res) => {
-  const { email } = req.body;
-  if (!email) {
-    return res.status(400).json({ success: false, message: 'Gmail address is required.' });
-  }
-  const normalizedEmail = String(email).trim().toLowerCase();
-  if (users.has(normalizedEmail)) {
-    return res.status(409).json({ success: false, message: 'This Gmail is already registered. Please sign in.' });
-  }
-  const pending = pendingRegistrations.get(normalizedEmail);
-  if (!pending) {
-    return res.status(404).json({ success: false, message: 'No pending registration found. Please fill out registration again.' });
-  }
-
-  const freshOtp = String(crypto.randomInt(100000, 999999));
-  const sendResult = await sendOtpEmail(normalizedEmail, freshOtp);
-  if (!sendResult.sent) {
-    return res.status(sendResult.notConfigured ? 503 : 502).json({
-      success: false,
-      message: sendResult.reason || 'Unable to resend OTP email right now.'
-    });
-  }
-
-  pending.otp = freshOtp;
-  pending.expiresAt = Date.now() + 10 * 60 * 1000;
-  saveStore();
-
-  return res.json({
-    success: true,
-    message: `New OTP sent successfully to ${normalizedEmail}.`
-  });
-});
-
-app.post('/api/auth/verify-otp', (req, res) => {
-  const { email, otp } = req.body;
-  if (!email || !otp) {
-    return res.status(400).json({ success: false, message: 'Gmail and 6-digit OTP are required.' });
-  }
-
-  const normalizedEmail = String(email).trim().toLowerCase();
-  if (users.has(normalizedEmail)) {
-    return res.status(409).json({
-      success: false,
-      message: 'An account with this Gmail already exists. Only one account per Gmail is allowed.'
-    });
-  }
-
-  const pending = pendingRegistrations.get(normalizedEmail);
-  if (!pending) {
-    return res.status(404).json({ success: false, message: 'No pending registration for this Gmail. Request a new OTP.' });
-  }
-  if (Date.now() > pending.expiresAt) {
-    pendingRegistrations.delete(normalizedEmail);
-    saveStore();
-    return res.status(400).json({ success: false, message: 'OTP expired. Please register again to receive a fresh code.' });
-  }
-  if (pending.otp !== String(otp).trim()) {
-    return res.status(400).json({ success: false, message: 'Incorrect 6-digit OTP code. Please check your Gmail and retry.' });
-  }
-
-  // Finalize verified user account ONLY now
-  const newUser = {
-    id: 'USR-' + crypto.randomInt(100000, 999999),
-    fullName: pending.fullName,
-    email: normalizedEmail,
-    passwordHash: pending.passwordHash,
-    address: pending.address || '',
-    country: pending.country || 'United States',
     availableBalance: 0.0,
     holdingBalance: 0.0,
     bonusBalance: 0.0,
@@ -522,23 +623,20 @@ app.post('/api/auth/verify-otp', (req, res) => {
     tier1000Spins: 0,
     totalSpinWinnings: 0.0,
     isEmailVerified: true,
-    emailOtp: '',
-    kycStatus: 'UNVERIFIED',
     role: 'USER',
     isBanned: false,
     referralCode: 'VMAX-' + crypto.randomInt(100000, 999999),
-    referredBy: pending.referredBy || null,
+    referredBy: cleanedRef || null,
     createdAt: new Date().toISOString()
   };
 
   users.set(normalizedEmail, newUser);
-  pendingRegistrations.delete(normalizedEmail);
   saveStore();
 
   const token = jwt.sign({ id: newUser.id, email: newUser.email, role: newUser.role }, JWT_SECRET, { expiresIn: '7d' });
   return res.json({
     success: true,
-    message: 'Gmail verified & registration completed! Welcome to V-Max Profit.',
+    message: 'Account created successfully! Welcome to V-MAX Profit.',
     token,
     user: sanitizeUser(newUser)
   });
@@ -563,11 +661,13 @@ app.post('/api/auth/login', (req, res) => {
   }
 
   const user = users.get(normalized);
-  if (!user) return res.status(404).json({ success: false, message: 'Account not found.' });
+  if (!user) {
+    return res.status(404).json({ success: false, message: 'Account not registered. No account found with this Gmail. Please register first.' });
+  }
   if (user.isBanned) return res.status(403).json({ success: false, message: 'This account has been suspended.' });
 
   const passOk = bcrypt.compareSync(String(password), user.passwordHash);
-  if (!passOk) return res.status(401).json({ success: false, message: 'Incorrect password.' });
+  if (!passOk) return res.status(401).json({ success: false, message: 'Wrong password. Please check your password and try again.' });
 
   const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
   return res.json({
@@ -595,6 +695,8 @@ app.get('/api/me', requireAuth, (req, res) => {
   return res.json({
     success: true,
     user: sanitizeUser(user),
+    shareLevels,
+    holdings: holdings.filter(h => h.userId === user.id).reverse(),
     referrals: {
       totalCount: myReferrals.length,
       qualifiedCount,
@@ -612,27 +714,124 @@ app.get('/api/me', requireAuth, (req, res) => {
 });
 
 // -------------------------------------------------------------
+// SHARE LEVELS & DAILY PROFIT CLAIM
+// -------------------------------------------------------------
+app.post('/api/shares/buy', requireAuth, (req, res) => {
+  const user = findUserByIdOrEmail(req.auth.id, req.auth.email);
+  if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+  if (user.isBanned) return res.status(403).json({ success: false, message: 'Account suspended.' });
+
+  const levelNum = Number(req.body.level);
+  const lvl = shareLevels.find(l => l.level === levelNum);
+  if (!lvl) return res.status(404).json({ success: false, message: 'Share level not found.' });
+
+  const alreadyActive = holdings.some(h => h.userId === user.id && h.level === lvl.level && h.status === 'ACTIVE');
+  if (alreadyActive) {
+    return res.status(400).json({ success: false, message: `You already hold an active ${lvl.name}.` });
+  }
+  if (user.availableBalance < lvl.investmentPrice) {
+    return res.status(400).json({
+      success: false,
+      message: `Insufficient Available Balance. Need $${lvl.investmentPrice.toFixed(2)} USDT.`
+    });
+  }
+
+  user.availableBalance = Number((user.availableBalance - lvl.investmentPrice).toFixed(2));
+  user.holdingBalance = Number(((user.holdingBalance || 0) + lvl.investmentPrice).toFixed(2));
+
+  const now = Date.now();
+  const holding = {
+    id: 'HLD-' + now + '-' + crypto.randomInt(100, 999),
+    userId: user.id,
+    level: lvl.level,
+    name: lvl.name,
+    amountInvested: lvl.investmentPrice,
+    dailyProfit: lvl.dailyProfit,
+    holdingDays: lvl.holdingDays,
+    lastClaimAt: now,
+    status: 'ACTIVE',
+    createdAt: new Date(now).toISOString()
+  };
+  holdings.push(holding);
+  transactions.push({
+    txId: holding.id,
+    userId: user.id,
+    type: 'SHARE_BUY',
+    amount: lvl.investmentPrice,
+    netAmount: lvl.investmentPrice,
+    network: lvl.name,
+    status: 'APPROVED',
+    createdAt: new Date(now).toISOString()
+  });
+
+  saveStore();
+  return res.json({
+    success: true,
+    message: `Activated ${lvl.name}! Daily profit: +$${lvl.dailyProfit.toFixed(2)} USDT.`,
+    holding,
+    user: sanitizeUser(user)
+  });
+});
+
+app.post('/api/shares/claim', requireAuth, (req, res) => {
+  const user = findUserByIdOrEmail(req.auth.id, req.auth.email);
+  if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+
+  const holding = holdings.find(h => h.id === req.body.holdingId && h.userId === user.id && h.status === 'ACTIVE');
+  if (!holding) return res.status(404).json({ success: false, message: 'Active holding not found.' });
+
+  const now = Date.now();
+  const elapsedMs = now - (holding.lastClaimAt || now);
+  const oneDayMs = 24 * 60 * 60 * 1000;
+  if (elapsedMs < oneDayMs) {
+    const minsLeft = Math.ceil((oneDayMs - elapsedMs) / 60000);
+    const hrs = Math.floor(minsLeft / 60);
+    const mins = minsLeft % 60;
+    return res.status(400).json({
+      success: false,
+      message: `Next daily profit claim unlocks in ${hrs}h ${mins}m.`
+    });
+  }
+
+  const lvl = shareLevels.find(l => l.level === holding.level);
+  const profit = Number((lvl ? lvl.dailyProfit : holding.dailyProfit).toFixed(2));
+  holding.lastClaimAt = now;
+  user.availableBalance = Number(((user.availableBalance || 0) + profit).toFixed(2));
+
+  transactions.push({
+    txId: 'CLM-' + now,
+    userId: user.id,
+    type: 'DAILY_CLAIM',
+    amount: profit,
+    netAmount: profit,
+    network: holding.name,
+    status: 'APPROVED',
+    createdAt: new Date(now).toISOString()
+  });
+
+  saveStore();
+  return res.json({
+    success: true,
+    message: `Claimed +$${profit.toFixed(2)} USDT daily profit from ${holding.name}!`,
+    user: sanitizeUser(user)
+  });
+});
+
+// -------------------------------------------------------------
 // BEP20 AUTO-DEPOSIT VERIFICATION + 5% REFERRAL + LUCKY SPINS
 // -------------------------------------------------------------
 app.post('/api/deposit/verify-bep20', async (req, res) => {
   const { userId, email, txHash } = req.body;
   const cleanHash = extractTxHash(txHash);
-  if (!cleanHash) {
-    return res.status(400).json({ success: false, message: 'TxID is required.' });
-  }
+  if (!cleanHash) return res.status(400).json({ success: false, message: 'TxID is required.' });
 
-  // Fast Duplicate TxID Rejection Before Blockchain Call
   if (usedTxHashes.has(cleanHash)) {
     return res.status(409).json({ success: false, message: 'TxID already used' });
   }
 
   const user = findUserByIdOrEmail(userId, email);
-  if (!user) {
-    return res.status(404).json({ success: false, message: 'User account not found.' });
-  }
-  if (user.isBanned) {
-    return res.status(403).json({ success: false, message: 'Account suspended.' });
-  }
+  if (!user) return res.status(404).json({ success: false, message: 'User account not found.' });
+  if (user.isBanned) return res.status(403).json({ success: false, message: 'Account suspended.' });
 
   const verification = await verifyBscUsdtTransaction(cleanHash);
   if (!verification.valid) {
@@ -646,7 +845,6 @@ app.post('/api/deposit/verify-bep20', async (req, res) => {
   usedTxHashes.add(cleanHash);
   user.availableBalance = Number(((user.availableBalance || 0) + verifiedAmount).toFixed(2));
 
-  // Grant Lucky Spins strictly on deposit tiers ($100+ -> 3 spins, $1000+ -> 6 spins)
   if (verifiedAmount >= 1000.0) {
     user.tier1000Spins = (user.tier1000Spins || 0) + 6;
   } else if (verifiedAmount >= 100.0) {
@@ -654,7 +852,7 @@ app.post('/api/deposit/verify-bep20', async (req, res) => {
   }
 
   const depositTx = {
-    txId: 'DEP-' + Date.now(),
+    txId: 'DEP-' + Date.now() + '-' + crypto.randomInt(100, 999),
     userId: user.id,
     userEmail: user.email,
     type: 'DEPOSIT',
@@ -667,7 +865,6 @@ app.post('/api/deposit/verify-bep20', async (req, res) => {
   };
   transactions.push(depositTx);
 
-  // Real Referral Commission: 5% ONLY when referred user deposits
   if (user.referredBy) {
     const referrer = Array.from(users.values()).find(
       r => r.referralCode === user.referredBy || r.id === user.referredBy
@@ -676,7 +873,7 @@ app.post('/api/deposit/verify-bep20', async (req, res) => {
       const commission = Number((verifiedAmount * 0.05).toFixed(2));
       referrer.availableBalance = Number(((referrer.availableBalance || 0) + commission).toFixed(2));
       transactions.push({
-        txId: 'REF-' + Date.now(),
+        txId: 'REF-' + Date.now() + '-' + crypto.randomInt(100, 999),
         userId: referrer.id,
         fromUserId: user.id,
         type: 'REFERRAL_BONUS',
@@ -719,11 +916,10 @@ app.post('/api/rewards/spin', requireAuth, (req, res) => {
     });
   }
 
-  // Allowed rewards only (strictly capped; $0.20 and $0.80 removed)
   const tier100Pool = [0.09, 0.50, 0.90, 1.00];
-  const tier1000Pool = [0.90, 1.00, 3.00, 5.00, 9.00];
+  const tier1000Pool = [0.90, 1.00, 9.00];
   const pool = tier === 'TIER_1000' ? tier1000Pool : tier100Pool;
-  const prizeAmount = pool[Math.floor(Math.random() * pool.length)];
+  const prizeAmount = pool[crypto.randomInt(0, pool.length)];
 
   user.availableBalance = Number(((user.availableBalance || 0) + prizeAmount).toFixed(2));
   user.totalSpinWinnings = Number(((user.totalSpinWinnings || 0) + prizeAmount).toFixed(2));
@@ -757,7 +953,7 @@ app.post('/api/rewards/spin', requireAuth, (req, res) => {
 });
 
 // -------------------------------------------------------------
-// WITHDRAWAL ENDPOINT (BLANK WALLET REQUIRED, ADMIN APPROVAL)
+// WITHDRAWAL ENDPOINT
 // -------------------------------------------------------------
 app.post('/api/wallet/withdraw', (req, res) => {
   const { userId, email, amount, destinationWallet, method = 'STANDARD' } = req.body;
@@ -814,14 +1010,85 @@ app.post('/api/wallet/withdraw', (req, res) => {
 // ADMIN CONTROLS (STRICTLY PROTECTED WITH ADMIN JWT)
 // -------------------------------------------------------------
 app.get('/api/admin/overview', requireAdmin, (req, res) => {
-  const userList = Array.from(users.values()).map(sanitizeUser);
-  const deposits = transactions.filter(t => t.type === 'DEPOSIT').reverse();
-  const withdrawals = transactions.filter(t => t.type === 'WITHDRAWAL').reverse();
+  const allUsers = Array.from(users.values());
+  const usersById = new Map(allUsers.map(u => [u.id, u]));
+
+  let totalDeposited = 0;
+  let totalHolding = 0;
+  let pendingWithdrawalsCount = 0;
+  let pendingWithdrawalsAmount = 0;
+  let approvedWithdrawalsAmount = 0;
+  let activeTasksCount = 0;
+
+  const userList = allUsers.map(u => {
+    const uTx = transactions.filter(t => t.userId === u.id);
+    const totalDep = uTx.filter(t => t.type === 'DEPOSIT' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount || 0), 0);
+    const totalWd = uTx.filter(t => t.type === 'WITHDRAWAL' && t.status !== 'REJECTED').reduce((s, t) => s + Number(t.amount || 0), 0);
+    const totalClaims = uTx.filter(t => t.type === 'DAILY_CLAIM').reduce((s, t) => s + Number(t.amount || 0), 0);
+    const refEarned = uTx.filter(t => t.type === 'REFERRAL_BONUS').reduce((s, t) => s + Number(t.amount || 0), 0);
+    const uTasks = holdings.filter(h => h.userId === u.id && h.status === 'ACTIVE').length;
+    const refCount = allUsers.filter(other => other.referredBy && (other.referredBy === u.referralCode || other.referredBy === u.id)).length;
+    totalHolding += Number(u.holdingBalance || 0);
+    return {
+      ...sanitizeUser(u),
+      totalDeposited: Number(totalDep.toFixed(2)),
+      totalWithdrawn: Number(totalWd.toFixed(2)),
+      totalClaimsEarned: Number(totalClaims.toFixed(2)),
+      activeTasksCount: uTasks,
+      referralCount: refCount,
+      referralEarned: Number(refEarned.toFixed(2))
+    };
+  });
+
+  const enrichedTx = [...transactions].reverse().map(t => {
+    const uObj = usersById.get(t.userId);
+    return {
+      ...t,
+      userEmail: t.userEmail || (uObj ? uObj.email : ''),
+      userName: uObj ? uObj.fullName : ''
+    };
+  });
+  const deposits = enrichedTx.filter(t => t.type === 'DEPOSIT');
+  const withdrawals = enrichedTx.filter(t => t.type === 'WITHDRAWAL');
+  for (const d of deposits) {
+    if (d.status === 'APPROVED') totalDeposited += Number(d.amount || 0);
+  }
+  for (const w of withdrawals) {
+    if (w.status === 'PENDING') {
+      pendingWithdrawalsCount++;
+      pendingWithdrawalsAmount += Number(w.amount || 0);
+    } else if (w.status === 'APPROVED') {
+      approvedWithdrawalsAmount += Number(w.amount || 0);
+    }
+  }
+
+  const enrichedHoldings = [...holdings].reverse().map(h => {
+    const uObj = usersById.get(h.userId);
+    if (h.status === 'ACTIVE') activeTasksCount++;
+    return {
+      ...h,
+      userEmail: uObj ? uObj.email : '',
+      userName: uObj ? uObj.fullName : ''
+    };
+  });
+
   return res.json({
     success: true,
+    summary: {
+      totalUsers: userList.length,
+      totalDeposited: Number(totalDeposited.toFixed(2)),
+      totalHolding: Number(totalHolding.toFixed(2)),
+      pendingWithdrawalsCount,
+      pendingWithdrawalsAmount: Number(pendingWithdrawalsAmount.toFixed(2)),
+      approvedWithdrawalsAmount: Number(approvedWithdrawalsAmount.toFixed(2)),
+      activeTasksCount
+    },
     users: userList,
+    holdings: enrichedHoldings,
     deposits,
-    withdrawals
+    withdrawals,
+    transactions: enrichedTx.slice(0, 250),
+    shareLevels
   });
 });
 
@@ -830,9 +1097,15 @@ app.post('/api/admin/adjust-balance', requireAdmin, (req, res) => {
   const targetUser = findUserByIdOrEmail(userId, null);
   if (!targetUser) return res.status(404).json({ success: false, message: 'User not found.' });
 
-  if (availableBalance !== undefined) targetUser.availableBalance = Number(availableBalance);
-  if (holdingBalance !== undefined) targetUser.holdingBalance = Number(holdingBalance);
-  if (bonusBalance !== undefined) targetUser.bonusBalance = Number(bonusBalance);
+  if (availableBalance !== undefined && !Number.isNaN(Number(availableBalance))) {
+    targetUser.availableBalance = Number(Number(availableBalance).toFixed(2));
+  }
+  if (holdingBalance !== undefined && !Number.isNaN(Number(holdingBalance))) {
+    targetUser.holdingBalance = Number(Number(holdingBalance).toFixed(2));
+  }
+  if (bonusBalance !== undefined && !Number.isNaN(Number(bonusBalance))) {
+    targetUser.bonusBalance = Number(Number(bonusBalance).toFixed(2));
+  }
   saveStore();
 
   return res.json({
@@ -876,508 +1149,28 @@ app.post('/api/admin/withdraw/status', requireAdmin, (req, res) => {
   return res.json({ success: true, message: `Withdrawal ${wd.txId} updated to ${wd.status}.`, withdrawal: wd });
 });
 
-// -------------------------------------------------------------
-// APK DOWNLOAD ENDPOINT (V-Max-Profit.apk)
-// -------------------------------------------------------------
-app.get('/download/V-Max-Profit.apk', (req, res) => {
-  if (fs.existsSync(APK_FILE_PATH)) {
-    res.setHeader('Content-Type', 'application/vnd.android.package-archive');
-    res.setHeader('Content-Disposition', 'attachment; filename="V-Max-Profit.apk"');
-    return res.sendFile(APK_FILE_PATH);
-  }
-  return res.status(404).json({
-    success: false,
-    message: 'APK package is not uploaded to backend/public/V-Max-Profit.apk yet.'
-  });
+app.post('/api/admin/update-level', requireAdmin, (req, res) => {
+  const levelNum = Number(req.body.level);
+  const price = Number(req.body.investmentPrice);
+  const profit = Number(req.body.dailyProfit);
+  const lvl = shareLevels.find(l => l.level === levelNum);
+  if (!lvl) return res.status(404).json({ success: false, message: 'Share level not found.' });
+  if (price > 0) lvl.investmentPrice = Number(price.toFixed(2));
+  if (profit >= 0) lvl.dailyProfit = Number(profit.toFixed(2));
+  saveStore();
+  return res.json({ success: true, message: `Updated ${lvl.name} settings.`, shareLevels });
 });
 
-// -------------------------------------------------------------
-// V-MAX PROFIT WEB PORTAL (GET /)
-// -------------------------------------------------------------
-app.get('/', (req, res) => {
-  const hasApk = fs.existsSync(APK_FILE_PATH);
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.send(`<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>V-Max Profit</title>
-  <style>
-    :root {
-      --bg: #070B14;
-      --card: #0E172A;
-      --border: #1E293B;
-      --cyan: #00F0FF;
-      --gold: #F5B700;
-      --text: #F8FAFC;
-      --muted: #94A3B8;
-      --green: #10B981;
-      --red: #EF4444;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 40px;
-    }
-    .container { max-width: 520px; margin: 0 auto; padding: 16px; }
-    .topbar {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 16px; background: var(--card); border-bottom: 1px solid var(--border);
-      position: sticky; top: 0; z-index: 20;
-    }
-    .brand { font-size: 20px; font-weight: 800; color: var(--cyan); letter-spacing: 0.4px; }
-    .brand span { color: var(--gold); }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 18px; margin-top: 14px;
-    }
-    .apk-banner {
-      background: linear-gradient(135deg, #0E233D, #091324);
-      border: 1px solid rgba(0,240,255,0.4);
-      border-radius: 16px; padding: 16px; margin-top: 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    }
-    .btn {
-      display: inline-block; padding: 11px 16px; border-radius: 12px; border: none;
-      font-weight: 700; font-size: 14px; cursor: pointer; text-decoration: none; text-align: center;
-    }
-    .btn-cyan { background: var(--cyan); color: #04101A; }
-    .btn-gold { background: var(--gold); color: #1A1200; }
-    .btn-outline { background: transparent; color: var(--cyan); border: 1px solid var(--cyan); }
-    .btn-block { width: 100%; display: block; margin-top: 10px; }
-    input, select {
-      width: 100%; padding: 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: #070C18; color: var(--text);
-      margin-top: 8px; font-size: 14px;
-    }
-    label { font-size: 12px; color: var(--muted); display: block; margin-top: 10px; }
-    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-top: 14px; padding-bottom: 4px; }
-    .tab {
-      padding: 8px 14px; border-radius: 999px; background: var(--card);
-      border: 1px solid var(--border); color: var(--muted); font-size: 13px;
-      font-weight: 600; cursor: pointer; white-space: nowrap;
-    }
-    .tab.active { background: rgba(0,240,255,0.14); color: var(--cyan); border-color: var(--cyan); }
-    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    .stat-box { background: #080E1C; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .toast {
-      margin-top: 12px; padding: 10px 14px; border-radius: 10px; font-size: 13px;
-      background: #0F2922; border: 1px solid var(--green); color: #A7F3D0; display: none;
-    }
-    .toast.err { background: #2D1115; border-color: var(--red); color: #FCA5A5; }
-    .hidden { display: none !important; }
-    .wheel-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
-    .slot {
-      background: #081124; border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 4px; text-align: center; font-weight: 700; font-size: 13px; color: var(--gold);
-    }
-    .slot.lit { border-color: var(--cyan); background: rgba(0,240,255,0.18); color: #FFF; }
-  </style>
-</head>
-<body>
-  <div class="topbar">
-    <div class="brand">V-Max <span>Profit</span></div>
-    <div id="userChip" class="muted">LIVE</div>
-  </div>
-
-  <div class="container">
-    <div class="apk-banner">
-      <div>
-        <div style="font-weight: 800; font-size: 15px;">V-Max Profit Android App</div>
-        <div class="muted" style="font-size: 12px;">Official BEP20 Auto Deposit &amp; Share Engine</div>
-      </div>
-      ${hasApk
-        ? '<a class="btn btn-cyan" href="/download/V-Max-Profit.apk">Download APK</a>'
-        : '<span class="muted" style="font-size:12px;">APK Building</span>'}
-    </div>
-
-    <div id="toast" class="toast"></div>
-
-    <!-- Auth Panel -->
-    <div id="authPanel" class="card">
-      <div style="display:flex; gap:8px; margin-bottom:10px;">
-        <button class="btn btn-cyan" style="flex:1" onclick="showAuthMode('login')">Sign In</button>
-        <button class="btn btn-outline" style="flex:1" onclick="showAuthMode('register')">Register</button>
-      </div>
-
-      <div id="loginBox">
-        <label>Email</label>
-        <input id="loginEmail" type="email" placeholder="you@example.com" />
-        <label>Password</label>
-        <input id="loginPass" type="password" placeholder="Enter password" />
-        <button class="btn btn-cyan btn-block" onclick="doLogin()">Sign In to V-Max Profit</button>
-      </div>
-
-      <div id="registerBox" class="hidden">
-        <label>Full Name</label>
-        <input id="regName" type="text" placeholder="Your full name" />
-        <label>Email</label>
-        <input id="regEmail" type="email" placeholder="you@example.com" />
-        <label>Password (min 6 chars)</label>
-        <input id="regPass" type="password" placeholder="Create password" />
-        <label>Country</label>
-        <input id="regCountry" type="text" value="United States" />
-        <label>Referral Code (Optional)</label>
-        <input id="regRef" type="text" placeholder="VMAX-XXXXXX" />
-        <button class="btn btn-cyan btn-block" onclick="doRegister()">Create V-Max Profit Account</button>
-      </div>
-
-      <div id="otpBox" class="hidden">
-        <label>Enter 6-Digit Verification OTP Sent to Gmail</label>
-        <input id="otpInput" type="text" maxlength="6" placeholder="Enter 6-digit OTP from Gmail" />
-        <button class="btn btn-gold btn-block" onclick="doVerifyOtp()">Verify Gmail &amp; Register</button>
-        <button class="btn btn-outline btn-block" onclick="doResendOtp()">Resend OTP</button>
-      </div>
-    </div>
-
-    <!-- Main Dashboard -->
-    <div id="appPanel" class="hidden">
-      <div class="tabs">
-        <button class="tab active" onclick="openTab('homeTab', this)">Home</button>
-        <button class="tab" onclick="openTab('depositTab', this)">Deposit</button>
-        <button class="tab" onclick="openTab('withdrawTab', this)">Withdraw</button>
-        <button class="tab" onclick="openTab('spinTab', this)">Lucky Spin</button>
-        <button class="tab" onclick="openTab('refTab', this)">Referral</button>
-        <button id="adminTabBtn" class="tab hidden" onclick="openTab('adminTab', this)">Admin</button>
-      </div>
-
-      <div id="homeTab" class="card">
-        <div class="muted">Account UID: <strong id="uidLabel" style="color:#FFF;">--</strong></div>
-        <div style="font-size: 32px; font-weight: 800; color: var(--cyan); margin-top: 6px;">
-          $<span id="availBal">0.00</span> <span style="font-size:14px; color:var(--muted);">USDT</span>
-        </div>
-        <div class="stat-grid">
-          <div class="stat-box">
-            <div class="muted">Top Country Today</div>
-            <div id="topCountry" style="font-weight: 700; color: var(--gold); margin-top: 4px;">--</div>
-          </div>
-          <div class="stat-box">
-            <div class="muted">Payout Hours</div>
-            <div style="font-weight: 600; font-size: 13px; margin-top: 4px;">USA Time 9:00 AM - 6:00 PM</div>
-          </div>
-        </div>
-        <button class="btn btn-outline btn-block" onclick="logout()">Sign Out</button>
-      </div>
-
-      <div id="depositTab" class="card hidden">
-        <h3 style="margin-top:0;">BEP20 USDT Auto Deposit</h3>
-        <label>1. Select Deposit Amount</label>
-        <select id="depSelect" onchange="revealDepositAddress()">
-          <option value="">-- Choose Amount --</option>
-          <option value="20">$20 USDT</option>
-          <option value="50">$50 USDT</option>
-          <option value="100">$100 USDT (+3 Lucky Spins)</option>
-          <option value="500">$500 USDT (+3 Lucky Spins)</option>
-          <option value="1000">$1,000 USDT (+6 Lucky Spins)</option>
-          <option value="5000">$5,000 USDT (+6 Lucky Spins)</option>
-        </select>
-
-        <div id="depPaymentBox" class="hidden" style="margin-top:14px;">
-          <div style="text-align:center;">
-            <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${OFFICIAL_DEPOSIT_WALLET}" alt="BEP20 QR" style="border-radius:12px; background:#FFF; padding:6px;" />
-          </div>
-          <label>Official BNB Smart Chain (BEP20) Wallet Address</label>
-          <input type="text" readonly value="${OFFICIAL_DEPOSIT_WALLET}" onclick="this.select();navigator.clipboard?.writeText(this.value);" />
-          <label>2. Enter Blockchain TxID (Transaction Hash)</label>
-          <input id="depTxInput" type="text" placeholder="0x..." />
-          <button class="btn btn-cyan btn-block" onclick="submitDeposit()">Verify TxID &amp; Credit Instantly</button>
-        </div>
-      </div>
-
-      <div id="withdrawTab" class="card hidden">
-        <h3 style="margin-top:0;">Withdraw USDT (BSC BEP20)</h3>
-        <label>Your Personal BEP20 Wallet Address</label>
-        <input id="wdWallet" type="text" placeholder="Paste your 0x... BEP20 address" autocomplete="off" />
-        <label>Amount (Min $10 USDT)</label>
-        <input id="wdAmount" type="number" min="10" placeholder="50" />
-        <label>Payout Method</label>
-        <select id="wdMethod">
-          <option value="STANDARD">Standard Fast Payout (10% Fee)</option>
-          <option value="MANUAL_FREE">Manual Payout (0% Free - 1-2 Days)</option>
-        </select>
-        <button class="btn btn-gold btn-block" onclick="submitWithdraw()">Submit Withdrawal Request</button>
-      </div>
-
-      <div id="spinTab" class="card hidden">
-        <h3 style="margin-top:0;">Lucky Spin Lottery Rewards</h3>
-        <div class="muted">Spins Remaining: <strong id="spinsLeft" style="color:var(--cyan);">0</strong></div>
-        <div class="wheel-grid" id="wheelGrid">
-          <div class="slot">$999999</div>
-          <div class="slot">$99999</div>
-          <div class="slot">$9999</div>
-          <div class="slot">$999</div>
-          <div class="slot">$99</div>
-          <div class="slot">$9</div>
-          <div class="slot">$1</div>
-          <div class="slot">$0.09</div>
-        </div>
-        <button class="btn btn-gold btn-block" onclick="playSpin()">SPIN LOTTERY NOW</button>
-      </div>
-
-      <div id="refTab" class="card hidden">
-        <h3 style="margin-top:0;">5% Referral Commission</h3>
-        <div class="muted">Earn 5% instant commission whenever your invited member makes a verified deposit.</div>
-        <label>Your Referral Code</label>
-        <input id="myRefCode" type="text" readonly />
-        <div class="stat-grid">
-          <div class="stat-box"><div class="muted">Invited</div><div id="refTotal" style="font-weight:700;">0</div></div>
-          <div class="stat-box"><div class="muted">Earned Bonus</div><div id="refEarned" style="font-weight:700; color:var(--green);">$0.00</div></div>
-        </div>
-      </div>
-
-      <div id="adminTab" class="card hidden">
-        <h3 style="margin-top:0;">Admin Management</h3>
-        <label>Search User by UID or Email</label>
-        <input id="adminSearch" type="text" placeholder="USR-... or email" oninput="renderAdminUsers()" />
-        <div id="adminUsersList" style="margin-top:10px;"></div>
-        <h4 style="margin-top:16px;">Pending Withdrawals</h4>
-        <div id="adminWdList"></div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    let token = localStorage.getItem('vmax_token') || '';
-    let currentUser = null;
-    let pendingEmail = '';
-    let adminCache = { users: [], withdrawals: [] };
-
-    const countries = ['Canada', 'United States', 'Bangladesh', 'United Kingdom', 'Germany'];
-    const dayIndex = Math.floor(Date.now() / (24 * 60 * 60 * 1000)) % countries.length;
-    document.getElementById('topCountry').textContent = countries[dayIndex];
-
-    function showToast(msg, isErr) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.className = isErr ? 'toast err' : 'toast';
-      el.style.display = 'block';
-      setTimeout(() => { el.style.display = 'none'; }, 5500);
-    }
-
-    function showAuthMode(mode) {
-      document.getElementById('loginBox').classList.toggle('hidden', mode !== 'login');
-      document.getElementById('registerBox').classList.toggle('hidden', mode !== 'register');
-      document.getElementById('otpBox').classList.add('hidden');
-    }
-
-    function openTab(tabId, btn) {
-      ['homeTab','depositTab','withdrawTab','spinTab','refTab','adminTab'].forEach(id => {
-        document.getElementById(id).classList.add('hidden');
-      });
-      document.getElementById(tabId).classList.remove('hidden');
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-      if (tabId === 'adminTab') loadAdminOverview();
-    }
-
-    function revealDepositAddress() {
-      const val = document.getElementById('depSelect').value;
-      document.getElementById('depPaymentBox').classList.toggle('hidden', !val);
-    }
-
-    async function api(path, method, body) {
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = 'Bearer ' + token;
-      const res = await fetch(path, {
-        method: method || 'GET',
-        headers,
-        body: body ? JSON.stringify(body) : undefined
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Request failed');
-      return data;
-    }
-
-    async function doLogin() {
-      try {
-        const data = await api('/api/auth/login', 'POST', {
-          email: document.getElementById('loginEmail').value,
-          password: document.getElementById('loginPass').value
-        });
-        token = data.token;
-        localStorage.setItem('vmax_token', token);
-        showToast(data.message);
-        await refreshProfile();
-      } catch (e) { showToast(e.message, true); }
-    }
-
-    async function doRegister() {
-      try {
-        const data = await api('/api/auth/register', 'POST', {
-          fullName: document.getElementById('regName').value,
-          email: document.getElementById('regEmail').value,
-          password: document.getElementById('regPass').value,
-          country: document.getElementById('regCountry').value,
-          referralCode: document.getElementById('regRef').value
-        });
-        pendingEmail = data.email;
-        document.getElementById('registerBox').classList.add('hidden');
-        document.getElementById('otpBox').classList.remove('hidden');
-        showToast(data.message || ('OTP sent successfully to ' + pendingEmail));
-      } catch (e) { showToast(e.message, true); }
-    }
-
-    async function doResendOtp() {
-      try {
-        const data = await api('/api/auth/resend-otp', 'POST', { email: pendingEmail });
-        showToast(data.message);
-      } catch (e) { showToast(e.message, true); }
-    }
-
-    async function doVerifyOtp() {
-      try {
-        const data = await api('/api/auth/verify-otp', 'POST', {
-          email: pendingEmail,
-          otp: document.getElementById('otpInput').value
-        });
-        token = data.token;
-        localStorage.setItem('vmax_token', token);
-        showToast(data.message);
-        await refreshProfile();
-      } catch (e) { showToast(e.message, true); }
-    }
-
-    async function refreshProfile() {
-      if (!token) return;
-      try {
-        const data = await api('/api/me');
-        currentUser = data.user;
-        document.getElementById('authPanel').classList.add('hidden');
-        document.getElementById('appPanel').classList.remove('hidden');
-        document.getElementById('userChip').textContent = currentUser.id;
-        document.getElementById('uidLabel').textContent = currentUser.id;
-        document.getElementById('availBal').textContent = Number(currentUser.availableBalance).toFixed(2);
-        document.getElementById('spinsLeft').textContent = (currentUser.tier100Spins || 0) + (currentUser.tier1000Spins || 0);
-        document.getElementById('myRefCode').value = currentUser.referralCode;
-        document.getElementById('refTotal').textContent = data.referrals.qualifiedCount + ' / ' + data.referrals.totalCount;
-        document.getElementById('refEarned').textContent = '$' + Number(data.referrals.totalIncome).toFixed(2);
-        document.getElementById('adminTabBtn').classList.toggle('hidden', currentUser.role !== 'ADMIN');
-      } catch (_) {
-        logout();
-      }
-    }
-
-    async function submitDeposit() {
-      try {
-        const data = await api('/api/deposit/verify-bep20', 'POST', {
-          userId: currentUser.id,
-          email: currentUser.email,
-          txHash: document.getElementById('depTxInput').value
-        });
-        document.getElementById('depTxInput').value = '';
-        showToast(data.message);
-        await refreshProfile();
-      } catch (e) { showToast(e.message, true); }
-    }
-
-    async function submitWithdraw() {
-      try {
-        const data = await api('/api/wallet/withdraw', 'POST', {
-          userId: currentUser.id,
-          email: currentUser.email,
-          amount: Number(document.getElementById('wdAmount').value),
-          destinationWallet: document.getElementById('wdWallet').value,
-          method: document.getElementById('wdMethod').value
-        });
-        document.getElementById('wdWallet').value = '';
-        document.getElementById('wdAmount').value = '';
-        showToast(data.message);
-        await refreshProfile();
-      } catch (e) { showToast(e.message, true); }
-    }
-
-    async function playSpin() {
-      const slots = document.querySelectorAll('#wheelGrid .slot');
-      let step = 0;
-      const timer = setInterval(() => {
-        slots.forEach(s => s.classList.remove('lit'));
-        slots[step % slots.length].classList.add('lit');
-        step++;
-      }, 90);
-      try {
-        const data = await api('/api/rewards/spin', 'POST', {});
-        setTimeout(async () => {
-          clearInterval(timer);
-          slots.forEach(s => s.classList.remove('lit'));
-          showToast(data.message);
-          await refreshProfile();
-        }, 1200);
-      } catch (e) {
-        clearInterval(timer);
-        slots.forEach(s => s.classList.remove('lit'));
-        showToast(e.message, true);
-      }
-    }
-
-    async function loadAdminOverview() {
-      try {
-        adminCache = await api('/api/admin/overview');
-        renderAdminUsers();
-        const wdEl = document.getElementById('adminWdList');
-        wdEl.innerHTML = adminCache.withdrawals.map(w =>
-          '<div class="stat-box" style="margin-top:8px;">' +
-          '<div><strong>' + w.userId + '</strong> | $' + w.amount + ' (' + w.status + ')</div>' +
-          '<div class="muted" style="word-break:break-all;">Wallet: ' + w.walletAddress + '</div>' +
-          (w.status === 'PENDING'
-            ? '<div style="display:flex;gap:8px;margin-top:6px;">' +
-              '<button class="btn btn-cyan" onclick="setWd(\\'' + w.txId + '\\',\\'APPROVED\\')">Approve</button>' +
-              '<button class="btn btn-outline" onclick="setWd(\\'' + w.txId + '\\',\\'REJECTED\\')">Reject</button></div>'
-            : '') +
-          '</div>'
-        ).join('') || '<div class="muted">No withdrawals yet.</div>';
-      } catch (e) { showToast(e.message, true); }
-    }
-
-    function renderAdminUsers() {
-      const q = (document.getElementById('adminSearch').value || '').toLowerCase();
-      const filtered = adminCache.users.filter(u =>
-        u.id.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.fullName.toLowerCase().includes(q)
-      );
-      document.getElementById('adminUsersList').innerHTML = filtered.map(u =>
-        '<div class="stat-box" style="margin-top:8px;">' +
-        '<div><strong>' + u.id + '</strong> — ' + u.fullName + ' (' + (u.isBanned ? 'BANNED' : 'ACTIVE') + ')</div>' +
-        '<div class="muted">' + u.email + ' | Bal: $' + Number(u.availableBalance).toFixed(2) + '</div>' +
-        '<button class="btn btn-outline" style="margin-top:6px;" onclick="toggleBan(\\'' + u.id + '\\')">' +
-        (u.isBanned ? 'Unban' : 'Ban') + '</button></div>'
-      ).join('');
-    }
-
-    async function toggleBan(userId) {
-      try {
-        const d = await api('/api/admin/toggle-ban', 'POST', { userId });
-        showToast(d.message);
-        await loadAdminOverview();
-      } catch (e) { showToast(e.message, true); }
-    }
-
-    async function setWd(txId, status) {
-      try {
-        const d = await api('/api/admin/withdraw/status', 'POST', { txId, status });
-        showToast(d.message);
-        await loadAdminOverview();
-      } catch (e) { showToast(e.message, true); }
-    }
-
-    function logout() {
-      token = '';
-      currentUser = null;
-      localStorage.removeItem('vmax_token');
-      document.getElementById('authPanel').classList.remove('hidden');
-      document.getElementById('appPanel').classList.add('hidden');
-      document.getElementById('userChip').textContent = 'LIVE';
-    }
-
-    refreshProfile();
-  </script>
-</body>
-</html>`);
+// Serve Static Website Frontend
+app.use(express.static(PUBLIC_DIR));
+app.get('*', (req, res) => {
+  const indexPath = path.join(PUBLIC_DIR, 'index.html');
+  if (fs.existsSync(indexPath)) {
+    return res.sendFile(indexPath);
+  }
+  return res.status(404).send('Website index.html not found.');
 });
 
 app.listen(PORT, () => {
-  console.log('V-Max Profit backend listening on port ' + PORT);
+  console.log('V-Max Profit Website server listening on port ' + PORT);
 });

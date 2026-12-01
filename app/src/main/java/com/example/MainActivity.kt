@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.components.BottomNavigationBar
@@ -28,7 +33,6 @@ import com.example.ui.screens.DepositScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.KycScreen
 import com.example.ui.screens.NftMarketplaceScreen
-import com.example.ui.screens.OtpVerificationDialog
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.ReferralScreen
 import com.example.ui.screens.RewardsSpinScreen
@@ -98,63 +102,84 @@ fun NFTTradeApp(viewModel: MarketplaceViewModel = viewModel()) {
         viewModel.navigateBack()
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = BgDark,
-        topBar = {
-            if (!isAuthScreen) {
-                TopHeaderBar(
-                    currentScreen = currentScreen,
-                    currentUser = currentUser,
-                    onNavigateBack = { viewModel.navigateBack() },
-                    onNavigateTo = { viewModel.navigateTo(it) }
-                )
-            }
-        },
-        bottomBar = {
-            if (!isAuthScreen) {
-                BottomNavigationBar(
-                    currentScreen = currentScreen,
-                    activeHoldingCount = userHoldings.size,
-                    onTabSelected = { viewModel.navigateTo(it) }
-                )
-            }
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { innerPadding ->
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BgDark)
+    ) {
+        // Mobile & Coins background across the app
+        Image(
+            painter = painterResource(id = R.drawable.img_vmax_hero_3d),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alpha = 0.24f,
+            modifier = Modifier.fillMaxSize()
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(BgDark)
-                .padding(innerPadding)
-        ) {
-            if (currentUser == null) {
-                when (currentScreen) {
-                    Screen.AUTH_REGISTER -> AuthScreen(
-                        initialTab = 1,
-                        isLoading = isAuthLoading,
-                        onLogin = { email, pass -> viewModel.login(email, pass) },
-                        onRegister = { name, email, pass, confirm, country, district, city, addr, ref ->
-                            viewModel.register(name, email, pass, confirm, country, district, city, addr, ref)
-                        }
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            BgDark.copy(alpha = 0.40f),
+                            BgDark.copy(alpha = 0.68f),
+                            BgDark.copy(alpha = 0.84f)
+                        )
                     )
-                    Screen.AUTH_OTP -> OtpVerificationDialog(
-                        userEmail = pendingRegistration?.email ?: "your Gmail",
-                        isLoading = isAuthLoading,
-                        onVerifyOtp = { otp -> viewModel.verifyOtp(otp) },
-                        onResendOtp = { viewModel.resendOtp() },
-                        onCancel = { viewModel.cancelOtpVerification() }
-                    )
-                    else -> AuthScreen(
-                        initialTab = 0,
-                        isLoading = isAuthLoading,
-                        onLogin = { email, pass -> viewModel.login(email, pass) },
-                        onRegister = { name, email, pass, confirm, country, district, city, addr, ref ->
-                            viewModel.register(name, email, pass, confirm, country, district, city, addr, ref)
-                        }
+                )
+        )
+
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            topBar = {
+                if (!isAuthScreen) {
+                    TopHeaderBar(
+                        currentScreen = currentScreen,
+                        currentUser = currentUser,
+                        onNavigateBack = { viewModel.navigateBack() },
+                        onNavigateTo = { viewModel.navigateTo(it) }
                     )
                 }
-            } else {
+            },
+            bottomBar = {
+                if (!isAuthScreen) {
+                    BottomNavigationBar(
+                        currentScreen = currentScreen,
+                        activeHoldingCount = userHoldings.size,
+                        onTabSelected = { viewModel.navigateTo(it) }
+                    )
+                }
+            },
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                if (currentUser == null) {
+                    when (currentScreen) {
+                        Screen.AUTH_REGISTER, Screen.AUTH_OTP -> AuthScreen(
+                            initialTab = 1,
+                            isLoading = isAuthLoading,
+                            nftLevels = nftLevels,
+                            onLogin = { email, pass -> viewModel.login(email, pass) },
+                            onRegister = { name, email, pass, confirm, country, district, city, addr, ref ->
+                                viewModel.register(name, email, pass, confirm, country, district, city, addr, ref)
+                            }
+                        )
+                        else -> AuthScreen(
+                            initialTab = 0,
+                            isLoading = isAuthLoading,
+                            nftLevels = nftLevels,
+                            onLogin = { email, pass -> viewModel.login(email, pass) },
+                            onRegister = { name, email, pass, confirm, country, district, city, addr, ref ->
+                                viewModel.register(name, email, pass, confirm, country, district, city, addr, ref)
+                            }
+                        )
+                    }
+                } else {
                 when (currentScreen) {
                 Screen.HOME -> HomeScreen(
                     currentUser = currentUser,
@@ -215,30 +240,22 @@ fun NFTTradeApp(viewModel: MarketplaceViewModel = viewModel()) {
                 Screen.AUTH_LOGIN -> AuthScreen(
                     initialTab = 0,
                     isLoading = isAuthLoading,
+                    nftLevels = nftLevels,
                     onLogin = { email, pass -> viewModel.login(email, pass) },
                     onRegister = { name, email, pass, confirm, country, district, city, addr, ref ->
                         viewModel.register(name, email, pass, confirm, country, district, city, addr, ref)
                     }
                 )
 
-                Screen.AUTH_REGISTER -> AuthScreen(
+                Screen.AUTH_REGISTER, Screen.AUTH_OTP -> AuthScreen(
                     initialTab = 1,
                     isLoading = isAuthLoading,
+                    nftLevels = nftLevels,
                     onLogin = { email, pass -> viewModel.login(email, pass) },
                     onRegister = { name, email, pass, confirm, country, district, city, addr, ref ->
                         viewModel.register(name, email, pass, confirm, country, district, city, addr, ref)
                     }
                 )
-
-                Screen.AUTH_OTP -> {
-                    OtpVerificationDialog(
-                        userEmail = pendingRegistration?.email ?: currentUser?.email ?: "your Gmail",
-                        isLoading = isAuthLoading,
-                        onVerifyOtp = { otp -> viewModel.verifyOtp(otp) },
-                        onResendOtp = { viewModel.resendOtp() },
-                        onCancel = { viewModel.cancelOtpVerification() }
-                    )
-                }
 
                 Screen.KYC_VERIFICATION -> KycScreen(
                     currentUser = currentUser,
@@ -311,6 +328,7 @@ fun NFTTradeApp(viewModel: MarketplaceViewModel = viewModel()) {
                     )
                 }
             }
+        }
         }
     }
 }

@@ -450,29 +450,23 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
                     return@launch
                 }
 
-                val otpResponse = LiveApiClient.requestRegistrationOtp(
-                    name = name,
+                val saveRes = repository.finalizeVerifiedRegistration(
+                    name = name.trim(),
                     email = cleanEmail,
                     passwordPlain = pass,
                     country = country,
-                    referralCode = refCode
+                    districtState = district,
+                    cityUpazila = city,
+                    fullAddress = address,
+                    referredByCode = refCode
                 )
-
-                if (otpResponse.success) {
-                    _pendingRegistration.value = PendingRegistrationData(
-                        name = name.trim(),
-                        email = cleanEmail,
-                        pass = pass,
-                        country = country,
-                        district = district,
-                        city = city,
-                        address = address,
-                        refCode = refCode
-                    )
-                    showMessage("OTP sent successfully to $cleanEmail! Check your Gmail inbox or Spam folder.")
-                    navigateTo(Screen.AUTH_OTP)
-                } else {
-                    showMessage(otpResponse.message)
+                saveRes.onSuccess { user ->
+                    _currentUserId.value = user.id
+                    _pendingRegistration.value = null
+                    showMessage("Account created successfully! Welcome to V-MAX Profit.")
+                    navigateTo(Screen.HOME)
+                }.onFailure { err ->
+                    showMessage(err.message ?: "Account could not be created.")
                 }
             } finally {
                 _isAuthLoading.value = false
@@ -553,8 +547,9 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
             return
         }
         viewModelScope.launch {
-            val res = repository.login(email, pass)
-            res.onSuccess { user ->
+            val localRes = repository.login(email, pass)
+            if (localRes.isSuccess) {
+                val user = localRes.getOrThrow()
                 _currentUserId.value = user.id
                 if (user.role == "ADMIN") {
                     showMessage("Admin Logged In: Welcome ${user.name}!")
@@ -563,8 +558,41 @@ class MarketplaceViewModel(application: Application) : AndroidViewModel(applicat
                     showMessage("Welcome back, ${user.name}!")
                     navigateTo(Screen.HOME)
                 }
-            }.onFailure {
-                showMessage(it.message ?: "Login failed.")
+                return@launch
+            }
+
+            // Fallback: check Render server in case user registered on Web Portal or reinstalled APK
+            val remote = LiveApiClient.loginOnServer(email, pass)
+            if (remote != null && remote.success && remote.email != null) {
+                if (remote.isBanned) {
+                    showMessage("This account has been banned by Administrator. Please contact support.")
+                    return@launch
+                }
+                val synced = repository.upsertSyncedServerUser(
+                    id = remote.userId ?: "",
+                    name = remote.fullName ?: "",
+                    email = remote.email,
+                    passwordPlain = pass,
+                    country = remote.country ?: "United States",
+                    referralCode = remote.referralCode ?: "",
+                    role = remote.role ?: "USER",
+                    isBanned = remote.isBanned,
+                    availableBalance = remote.availableBalance,
+                    holdingBalance = remote.holdingBalance,
+                    bonusBalance = remote.bonusBalance,
+                    tier100Spins = remote.tier100Spins,
+                    tier1000Spins = remote.tier1000Spins
+                )
+                _currentUserId.value = synced.id
+                if (synced.role == "ADMIN") {
+                    showMessage("Admin Logged In: Welcome ${synced.name}!")
+                    navigateTo(Screen.ADMIN_PANEL)
+                } else {
+                    showMessage("Welcome back, ${synced.name}!")
+                    navigateTo(Screen.HOME)
+                }
+            } else {
+                showMessage(remote?.message?.takeIf { it.isNotBlank() } ?: (localRes.exceptionOrNull()?.message ?: "Login failed."))
             }
         }
     }

@@ -99,13 +99,13 @@ fun DepositScreen(
 
     // Hardcoded permanent personal Binance BEP20 USDT wallet address
     val bscAddress = BscScanVerifier.DEPOSIT_WALLET_ADDRESS
-    val minDeposit = config?.minDepositAmount ?: 20.0
+    val minDeposit = config?.minDepositAmount ?: 15.0
 
     // 2-Step Flow:
     // Step 1: Select deposit amount (display guide before showing address & QR)
     // Step 2: Prompt payment + show hardcoded Address & static QR + TxID submission box only
     var currentStep by remember { mutableIntStateOf(1) }
-    var selectedAmountInput by remember { mutableStateOf("50") }
+    var selectedAmountInput by remember { mutableStateOf("15") }
     var txHashInput by remember { mutableStateOf("") }
     var copyNotice by remember { mutableStateOf(false) }
 
@@ -205,7 +205,7 @@ fun DepositScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            listOf("20", "50", "100", "500", "1000", "5000").forEach { chip ->
+                            listOf("15", "30", "60", "120", "480", "1000").forEach { chip ->
                                 val isSelected = selectedAmountInput == chip
                                 Box(
                                     modifier = Modifier

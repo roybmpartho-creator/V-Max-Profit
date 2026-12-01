@@ -260,7 +260,7 @@ fun AdminDashboardScreen(
                         ) {
                             AdminStatCard("Withdraw Requests", "${withdrawals.size}", CyanAccent, Modifier.weight(1f))
                             AdminStatCard("Pending Withdrawals", "${pendingWithdrawals.size}", GoldAccent, Modifier.weight(1f))
-                            AdminStatCard("Done Withdrawals", "${completedWithdrawals.size}", EmeraldGreen, Modifier.weight(1f))
+                            AdminStatCard("Active Tasks", "${holdings.count { it.status == "HOLDING_ACTIVE" || it.status == "ACTIVE" }}", EmeraldGreen, Modifier.weight(1f))
                         }
                     }
                 }
@@ -1015,30 +1015,82 @@ fun AdminDashboardScreen(
 
                             Spacer(modifier = Modifier.height(10.dp))
 
-                            // Financial Overview for User
-                            Row(
+                            val userDepositsList = deposits.filter { it.userId == u.id }
+                            val userWithdrawalsList = withdrawals.filter { it.userId == u.id }
+                            val userHoldingsList = holdings.filter { it.userId == u.id }
+                            val uTotalDeposited = userDepositsList.filter { it.status == "APPROVED" }.sumOf { it.amount }
+                            val uTotalWithdrawn = userWithdrawalsList.filter { it.status != "REJECTED" }.sumOf { it.amount }
+                            var showUserDetails by remember { mutableStateOf(false) }
+
+                            // Financial & Tasks Overview for User
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(SurfaceCardElevated)
                                     .padding(8.dp),
-                                horizontalArrangement = Arrangement.SpaceAround
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("Available", fontSize = 10.sp, color = TextMuted)
-                                    Text("$${String.format("%.2f", u.availableBalance)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CyanAccent)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceAround
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("Available", fontSize = 10.sp, color = TextMuted)
+                                        Text("$${String.format(Locale.US, "%.2f", u.availableBalance)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CyanAccent)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("Holding", fontSize = 10.sp, color = TextMuted)
+                                        Text("$${String.format(Locale.US, "%.2f", u.holdingBalance)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = GoldAccent)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("Deposited", fontSize = 10.sp, color = TextMuted)
+                                        Text("$${String.format(Locale.US, "%.2f", uTotalDeposited)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = EmeraldGreen)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("Tasks", fontSize = 10.sp, color = TextMuted)
+                                        Text("${userHoldingsList.count { it.status == "HOLDING_ACTIVE" || it.status == "ACTIVE" }}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                    }
                                 }
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("Holding", fontSize = 10.sp, color = TextMuted)
-                                    Text("$${String.format("%.2f", u.holdingBalance)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = GoldAccent)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Withdrawn: $${String.format(Locale.US, "%.2f", uTotalWithdrawn)} • Ref: ${u.referralCode}",
+                                        fontSize = 10.sp,
+                                        color = TextSecondary
+                                    )
+                                    Text(
+                                        text = if (showUserDetails) "Hide Details ▲" else "Full Details ▼",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = CyanAccent,
+                                        modifier = Modifier
+                                            .clickable { showUserDetails = !showUserDetails }
+                                            .padding(4.dp)
+                                    )
                                 }
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("Referral Code", fontSize = 10.sp, color = TextMuted)
-                                    Text(u.referralCode, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                                }
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("KYC", fontSize = 10.sp, color = TextMuted)
-                                    Text(u.kycStatus, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (u.kycStatus == "VERIFIED") EmeraldGreen else GoldAccent)
+                                if (showUserDetails) {
+                                    Text(
+                                        text = "Active Share Tasks (${userHoldingsList.size}): " +
+                                            if (userHoldingsList.isEmpty()) "None" else userHoldingsList.joinToString { "${it.nftName} ($${it.investmentAmount.toInt()}, +$${String.format(Locale.US, "%.2f", it.dailyProfitAmount)}/d)" },
+                                        fontSize = 10.sp,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = "Deposits (${userDepositsList.size}): " +
+                                            if (userDepositsList.isEmpty()) "None" else userDepositsList.take(5).joinToString { "$${it.amount} [${it.status}]" },
+                                        fontSize = 10.sp,
+                                        color = EmeraldGreen
+                                    )
+                                    Text(
+                                        text = "Withdrawals (${userWithdrawalsList.size}): " +
+                                            if (userWithdrawalsList.isEmpty()) "None" else userWithdrawalsList.take(5).joinToString { "$${it.amount} [${it.status}]" },
+                                        fontSize = 10.sp,
+                                        color = GoldAccent
+                                    )
                                 }
                             }
 
@@ -1106,7 +1158,7 @@ fun AdminDashboardScreen(
                 // SECTION 2: 9 V-MAX SHARE LEVELS CONFIGURATION
                 item {
                     Text(
-                        text = "EDIT 9 V-MAX SHARE LEVELS (BUY PRICE, DAILY PROFIT & DURATION)",
+                        text = "EDIT ${nftLevels.size} V-MAX SHARE LEVELS (BUY PRICE, DAILY PROFIT & DURATION)",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
@@ -1160,7 +1212,7 @@ fun AdminDashboardScreen(
                 item {
                     var editNormalFee by remember { mutableStateOf((config?.normalWithdrawFeePercent ?: 10.0).toInt().toString()) }
                     var editExpressFee by remember { mutableStateOf((config?.expressWithdrawFeePercent ?: 0.0).toInt().toString()) }
-                    var editMinDeposit by remember { mutableStateOf((config?.minDepositAmount ?: 20.0).toInt().toString()) }
+                    var editMinDeposit by remember { mutableStateOf((config?.minDepositAmount ?: 15.0).toInt().toString()) }
                     var editMinWithdraw by remember { mutableStateOf((config?.minWithdrawAmount ?: 10.0).toInt().toString()) }
                     var editBscWallet by remember { mutableStateOf(config?.adminBscWallet ?: "0xe59dca55642127ebac2fb92c1f0cffdfdccdd840") }
                     var editStartHourBD by remember { mutableStateOf((config?.withdrawStartHourBD ?: 8).toString()) }

@@ -45,7 +45,7 @@ class MarketplaceRepository(val dao: AppDao) {
                     adminTrc20Wallet = "TYDzsYUEpvnYmQk4zGP9sWWcTEd2MiAtW6",
                     adminBscWallet = BscScanVerifier.DEPOSIT_WALLET_ADDRESS,
                     depositBonusPercent = 0.0,
-                    minDepositAmount = 20.0,
+                    minDepositAmount = 15.0,
                     minWithdrawAmount = 10.0,
                     maxWithdrawAmount = 10000.0,
                     normalWithdrawFeePercent = 10.0,
@@ -58,22 +58,23 @@ class MarketplaceRepository(val dao: AppDao) {
             dao.insertOrUpdateConfig(
                 existingConfig.copy(
                     adminBscWallet = BscScanVerifier.DEPOSIT_WALLET_ADDRESS,
+                    minDepositAmount = if (existingConfig.minDepositAmount == 20.0) 15.0 else existingConfig.minDepositAmount,
                     normalWithdrawFeePercent = 10.0,
                     expressWithdrawFeePercent = 0.0
                 )
             )
         }
 
-        // 2. Seed 9 NFT Levels if empty
+        // 2. Seed 11 V-Max Share Levels ($15 -> $10,000)
         val existingLevels = dao.getAllNftLevels().firstOrNull()
         val levels = listOf(
             NftLevelEntity(
                 level = 1,
                 name = "V-Max Share Level 1",
-                description = "Buy $20 | Daily Profit $3.00 | Duration: 180 Days",
-                investmentPrice = 20.0,
+                description = "Buy $15 | Daily Profit $3.00 | Duration: 180 Days",
+                investmentPrice = 15.0,
                 holdingDays = 180,
-                targetReturnRate = 0.15, // $3.00 daily profit
+                targetReturnRate = 0.20, // $3.00 daily profit
                 contractAddress = "0x91a02efb7643d5000304df834561200152886007:L1",
                 tokenId = "#101-SHARE-V1",
                 rarityRank = "Tier 1",
@@ -82,10 +83,10 @@ class MarketplaceRepository(val dao: AppDao) {
             NftLevelEntity(
                 level = 2,
                 name = "V-Max Share Level 2",
-                description = "Buy $50 | Daily Profit $7.50 | Duration: 180 Days",
-                investmentPrice = 50.0,
+                description = "Buy $30 | Daily Profit $6.00 | Duration: 180 Days",
+                investmentPrice = 30.0,
                 holdingDays = 180,
-                targetReturnRate = 0.15, // $7.50 daily profit
+                targetReturnRate = 0.20, // $6.00 daily profit
                 contractAddress = "0x91a02efb7643d5000304df834561200152886007:L2",
                 tokenId = "#204-SHARE-V2",
                 rarityRank = "Tier 2",
@@ -94,10 +95,10 @@ class MarketplaceRepository(val dao: AppDao) {
             NftLevelEntity(
                 level = 3,
                 name = "V-Max Share Level 3",
-                description = "Buy $100 | Daily Profit $15.00 | Duration: 180 Days",
-                investmentPrice = 100.0,
+                description = "Buy $60 | Daily Profit $12.00 | Duration: 180 Days",
+                investmentPrice = 60.0,
                 holdingDays = 180,
-                targetReturnRate = 0.15, // $15.00 daily profit
+                targetReturnRate = 0.20, // $12.00 daily profit
                 contractAddress = "0x91a02efb7643d5000304df834561200152886007:L3",
                 tokenId = "#305-SHARE-V3",
                 rarityRank = "Tier 3",
@@ -106,10 +107,10 @@ class MarketplaceRepository(val dao: AppDao) {
             NftLevelEntity(
                 level = 4,
                 name = "V-Max Share Level 4",
-                description = "Buy $500 | Daily Profit $80.00 | Duration: 180 Days",
-                investmentPrice = 500.0,
+                description = "Buy $120 | Daily Profit $24.00 | Duration: 180 Days",
+                investmentPrice = 120.0,
                 holdingDays = 180,
-                targetReturnRate = 0.16, // $80.00 daily profit
+                targetReturnRate = 0.20, // $24.00 daily profit
                 contractAddress = "0x91a02efb7643d5000304df834561200152886007:L4",
                 tokenId = "#408-SHARE-V4",
                 rarityRank = "Tier 4",
@@ -118,10 +119,10 @@ class MarketplaceRepository(val dao: AppDao) {
             NftLevelEntity(
                 level = 5,
                 name = "V-Max Share Level 5",
-                description = "Buy $1,000 | Daily Profit $170.00 | Duration: 180 Days",
-                investmentPrice = 1000.0,
+                description = "Buy $240 | Daily Profit $48.00 | Duration: 180 Days",
+                investmentPrice = 240.0,
                 holdingDays = 180,
-                targetReturnRate = 0.17, // $170.00 daily profit
+                targetReturnRate = 0.20, // $48.00 daily profit
                 contractAddress = "0x91a02efb7643d5000304df834561200152886007:L5",
                 tokenId = "#512-SHARE-V5",
                 rarityRank = "Tier 5",
@@ -130,10 +131,10 @@ class MarketplaceRepository(val dao: AppDao) {
             NftLevelEntity(
                 level = 6,
                 name = "V-Max Share Level 6",
-                description = "Buy $5,000 | Daily Profit $900.00 | Duration: 180 Days",
-                investmentPrice = 5000.0,
+                description = "Buy $480 | Daily Profit $96.00 | Duration: 180 Days",
+                investmentPrice = 480.0,
                 holdingDays = 180,
-                targetReturnRate = 0.18, // $900.00 daily profit
+                targetReturnRate = 0.20, // $96.00 daily profit
                 contractAddress = "0x91a02efb7643d5000304df834561200152886007:L6",
                 tokenId = "#615-SHARE-V6",
                 rarityRank = "Tier 6",
@@ -142,10 +143,10 @@ class MarketplaceRepository(val dao: AppDao) {
             NftLevelEntity(
                 level = 7,
                 name = "V-Max Share Level 7",
-                description = "Buy $10,000 | Daily Profit $1,900.00 | Duration: 180 Days",
-                investmentPrice = 10000.0,
+                description = "Buy $960 | Daily Profit $192.00 | Duration: 180 Days",
+                investmentPrice = 960.0,
                 holdingDays = 180,
-                targetReturnRate = 0.19, // $1,900.00 daily profit
+                targetReturnRate = 0.20, // $192.00 daily profit
                 contractAddress = "0x91a02efb7643d5000304df834561200152886007:L7",
                 tokenId = "#721-SHARE-V7",
                 rarityRank = "Tier 7",
@@ -154,10 +155,10 @@ class MarketplaceRepository(val dao: AppDao) {
             NftLevelEntity(
                 level = 8,
                 name = "V-Max Share Level 8",
-                description = "Buy $50,000 | Daily Profit $10,000.00 | Duration: 180 Days",
-                investmentPrice = 50000.0,
+                description = "Buy $1,920 | Daily Profit $384.00 | Duration: 180 Days",
+                investmentPrice = 1920.0,
                 holdingDays = 180,
-                targetReturnRate = 0.20, // $10,000.00 daily profit
+                targetReturnRate = 0.20, // $384.00 daily profit
                 contractAddress = "0x91a02efb7643d5000304df834561200152886007:L8",
                 tokenId = "#830-SHARE-V8",
                 rarityRank = "Tier 8",
@@ -166,21 +167,57 @@ class MarketplaceRepository(val dao: AppDao) {
             NftLevelEntity(
                 level = 9,
                 name = "V-Max Share Level 9",
-                description = "Buy $100,000 | Daily Profit $21,000.00 | Duration: 180 Days",
-                investmentPrice = 100000.0,
+                description = "Buy $3,840 | Daily Profit $768.00 | Duration: 180 Days",
+                investmentPrice = 3840.0,
                 holdingDays = 180,
-                targetReturnRate = 0.21, // $21,000.00 daily profit
+                targetReturnRate = 0.20, // $768.00 daily profit
                 contractAddress = "0x91a02efb7643d5000304df834561200152886007:L9",
                 tokenId = "#999-SHARE-V9",
                 rarityRank = "Tier 9",
                 avatarVariation = 9
+            ),
+            NftLevelEntity(
+                level = 10,
+                name = "V-Max Share Level 10",
+                description = "Buy $7,680 | Daily Profit $1,536.00 | Duration: 180 Days",
+                investmentPrice = 7680.0,
+                holdingDays = 180,
+                targetReturnRate = 0.20, // $1,536.00 daily profit
+                contractAddress = "0x91a02efb7643d5000304df834561200152886007:L10",
+                tokenId = "#1010-SHARE-V10",
+                rarityRank = "Tier 10",
+                avatarVariation = 1
+            ),
+            NftLevelEntity(
+                level = 11,
+                name = "V-Max Share Level 11",
+                description = "Buy $10,000 | Daily Profit $2,000.00 | Duration: 180 Days",
+                investmentPrice = 10000.0,
+                holdingDays = 180,
+                targetReturnRate = 0.20, // $2,000.00 daily profit
+                contractAddress = "0x91a02efb7643d5000304df834561200152886007:L11",
+                tokenId = "#1100-SHARE-V11",
+                rarityRank = "Tier 11",
+                avatarVariation = 2
+            ),
+            NftLevelEntity(
+                level = 12,
+                name = "V-Max Share Level 12",
+                description = "Buy $50,000 | Daily Profit $10,000.00 | Duration: 180 Days",
+                investmentPrice = 50000.0,
+                holdingDays = 180,
+                targetReturnRate = 0.20, // $10,000.00 daily profit
+                contractAddress = "0x91a02efb7643d5000304df834561200152886007:L12",
+                tokenId = "#1200-SHARE-V12",
+                rarityRank = "Tier 12",
+                avatarVariation = 3
             )
         )
         if (existingLevels.isNullOrEmpty()) {
             dao.insertNftLevels(levels)
-        } else if (existingLevels.any { !it.name.startsWith("V-Max Share") || it.targetReturnRate > 5.0 }) {
-            // Migrate legacy or inflated rates once; preserve subsequent admin edits
-            levels.forEach { dao.updateNftLevel(it) }
+        } else if (existingLevels.size != levels.size || existingLevels.any { !it.name.startsWith("V-Max Share") || it.targetReturnRate > 5.0 || (it.level == 1 && it.investmentPrice == 20.0) }) {
+            // Migrate legacy levels once to the $15 -> $50,000 tiers; preserve subsequent admin edits
+            dao.insertNftLevels(levels)
         }
 
         // 3. Seed accounts: all initial user balances start at 0.0 as requested
@@ -420,14 +457,69 @@ class MarketplaceRepository(val dao: AppDao) {
 
     suspend fun login(email: String, passwordPlain: String): Result<UserEntity> {
         val user = dao.getUserByEmail(email.trim().lowercase())
-            ?: return Result.failure(Exception("Account not found with this email."))
+            ?: return Result.failure(Exception("Account not registered. No account found with this Gmail. Please register first."))
         if (user.isBanned) {
             return Result.failure(Exception("This account has been banned by Administrator. Please contact support."))
         }
         if (user.passwordHash != hashPassword(passwordPlain)) {
-            return Result.failure(Exception("Incorrect password. Please verify credentials."))
+            return Result.failure(Exception("Wrong password. Please check your password and try again."))
         }
         return Result.success(user)
+    }
+
+    suspend fun upsertSyncedServerUser(
+        id: String,
+        name: String,
+        email: String,
+        passwordPlain: String,
+        country: String,
+        referralCode: String,
+        role: String,
+        isBanned: Boolean,
+        availableBalance: Double,
+        holdingBalance: Double,
+        bonusBalance: Double,
+        tier100Spins: Int,
+        tier1000Spins: Int
+    ): UserEntity {
+        val cleanEmail = email.trim().lowercase()
+        val existing = dao.getUserByEmail(cleanEmail)
+        if (existing != null) {
+            val updated = existing.copy(
+                passwordHash = hashPassword(passwordPlain),
+                isBanned = isBanned,
+                isEmailVerified = true
+            )
+            dao.updateUser(updated)
+            return updated
+        }
+        val synced = UserEntity(
+            id = id.ifBlank { "USR-" + (100000..999999).random() },
+            name = name.ifBlank { cleanEmail.substringBefore("@") },
+            email = cleanEmail,
+            passwordHash = hashPassword(passwordPlain),
+            country = country.ifBlank { "United States" },
+            districtState = "",
+            cityUpazila = "",
+            fullAddress = "",
+            avatarId = (1..9).random(),
+            isEmailVerified = true,
+            emailOtp = "",
+            kycStatus = "UNVERIFIED",
+            availableBalance = availableBalance,
+            holdingBalance = holdingBalance,
+            bonusBalance = bonusBalance,
+            referralCode = referralCode.ifBlank { "VMAX-" + (100000..999999).random() },
+            referredBy = null,
+            rewardPoints = 0,
+            tier100Spins = tier100Spins,
+            tier1000Spins = tier1000Spins,
+            role = role.ifBlank { "USER" },
+            isBanned = isBanned,
+            createdAt = System.currentTimeMillis()
+        )
+        dao.insertUser(synced)
+        return synced
     }
 
     suspend fun adminToggleUserBan(userId: String): Result<Boolean> {
